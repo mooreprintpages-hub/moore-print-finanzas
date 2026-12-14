@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Moore Print</title>
+  <path fill="#151514" d="M0 0h512v512H0z"/>
+  <path fill="#fffdf8" d="M108 309V195h27l38 57 37-57h27v114h-28v-68l-36 52-37-52v68z"/>
+  <path fill="#ffcf24" d="M260 309V195h55c29 0 49 17 49 42 0 27-20 44-49 44h-27v28zm28-91v39h25c15 0 23-7 23-20 0-12-8-19-23-19z"/>
+  <path fill="#ffcf24" d="M371 290h23v19h-23z"/>
+</svg>

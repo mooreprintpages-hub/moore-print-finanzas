@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS pilot_settings (
+  owner_id TEXT PRIMARY KEY,
+  rate_cents INTEGER NOT NULL CHECK(rate_cents BETWEEN 100 AND 10000000)
+);
