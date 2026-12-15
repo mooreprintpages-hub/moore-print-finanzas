@@ -1,2 +1,2 @@
 # Moore Print · reconstrucción limpia
-0.1.0-test.1. Catálogo conectado, solicitudes, cotizador, clientes, pedidos, tarifas, inventario y finanzas. Android builds de prueba independientes en GitHub Actions; no publicar producción. Node.js 22+, npm run check, npm test. Vista local: configurar MP_TEST_PUBLISHABLE_KEY, ejecutar node scripts/configure-test.mjs y npm run dev. Ver docs/android-pruebas.md y AGENTS.md.
+0.1.0-test.2. Rediseño público/admin, tablero, cesta de cotizaciones de referencia, folios propios, preprensa y modo oscuro. Catálogo conectado, pedidos, pagos, tarifas, inventario y finanzas. Android builds independientes en GitHub Actions. No publicar producción. Node.js 22+, npm run check, npm test. Ver docs/test-2.md, docs/android-pruebas.md y AGENTS.md.

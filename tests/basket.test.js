@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {basketTotals,requestQuery} from "../app/domain/basket.js";
+test("cesta no trata precios pendientes como cero final",()=>{assert.deepEqual(basketTotals([{quote:{total_cents:30000}},{quote:{total_cents:null}},{quote:{total_cents:"15000"}}]),{knownCents:45000,unknown:1});});
+test("mantiene variantes, cantidades y medidas",()=>{const q=new URLSearchParams(requestQuery({p_product:"lona",p_variant:"standard",p_quantity:2,p_width:1000,p_height:1750}));assert.equal(q.get("height"),"1.75");assert.equal(q.get("quantity"),"2");});

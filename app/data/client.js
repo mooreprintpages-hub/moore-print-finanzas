@@ -1,6 +1,9 @@
 // Test project only. Publishable key is supplied at build/runtime; never use a secret.
 const origin="https://lpbtxosivhhdunyaqosl.supabase.co";
 let key,session=null;
+const storageKey=()=>location.pathname.startsWith("/admin/")?"mp2-admin-session":"mp2-public-session";
+function clearSession(){session=null;try{sessionStorage.removeItem(storageKey());}catch{}}
+function saveSession(){try{sessionStorage.setItem(storageKey(),JSON.stringify(session));}catch{}}
 export async function initialize(){
  const response=await fetch(new URL("../config/runtime.json",import.meta.url),{cache:"no-store"});
  if(!response.ok)throw Error("Entorno de pruebas sin configurar.");
@@ -10,7 +13,7 @@ export async function initialize(){
 }
 async function call(path,{method="GET",body,prefer}={}){
  if(!key)throw Error("Entorno de pruebas sin configurar.");
- if(session&&Date.now()>=session.expires){session=null;throw Error("Sesión vencida. Inicia sesión de nuevo.");}
+ if(session&&Date.now()>=session.expires){clearSession();throw Error("Sesión vencida. Inicia sesión de nuevo.");}
  const headers={apikey:key,Accept:"application/json"};
  if(session)headers.Authorization="Bearer "+session.access;
  if(body!==undefined)headers["Content-Type"]="application/json";
@@ -20,12 +23,13 @@ async function call(path,{method="GET",body,prefer}={}){
  return response.status===204?null:response.json();
 }
 export async function login(email,password){
- session=null;
+ clearSession();
  const data=await call("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});
  if(!data.access_token||!data.user?.id)throw Error("Inicio de sesión inválido.");
- session={access:data.access_token,userId:data.user.id,expires:Date.now()+data.expires_in*1000};return session.userId;
+ session={access:data.access_token,userId:data.user.id,expires:Date.now()+data.expires_in*1000};saveSession();return session.userId;
 }
-export async function logout(){try{if(session)await call("/auth/v1/logout",{method:"POST"});}finally{session=null;}}
+export async function restoreSession(){try{const saved=JSON.parse(sessionStorage.getItem(storageKey())??"null");if(!saved||typeof saved.access!=="string"||typeof saved.userId!=="string"||!Number.isFinite(saved.expires)||saved.expires<=Date.now()){clearSession();return null;}session=saved;const u=await call("/auth/v1/user");if(u.id!==saved.userId)throw Error("Invalid session");return saved.userId;}catch{clearSession();return null;}}
+export async function logout(){try{if(session)await call("/auth/v1/logout?scope=local",{method:"POST"});}finally{clearSession();}}
 export function getUser(){return session?.userId??null;}
 export async function business(){const rows=await call("/rest/v1/mp2_businesses?code=eq.moore-print&select=id");if(rows.length!==1)throw Error("Negocio no disponible.");return rows[0].id;}
 export function catalog(id){return call("/rest/v1/mp2_catalog?business_id=eq."+encodeURIComponent(id)+"&select=product_id,name,category&order=name");}
@@ -49,3 +53,5 @@ export async function financeInsert(type,body){const table=financeTables[type];i
 export function variants(id){return call("/rest/v1/mp2_variants?business_id=eq."+encodeURIComponent(id)+"&select=product_id,variant_id,label,pricing_mode,round_cents&order=variant_id");}
 export async function quoteVariant(payload){const rows=await call("/rest/v1/rpc/mp2_quote_variant",{method:"POST",body:payload});if(!Array.isArray(rows)||rows.length!==1)throw Error("Cotización no disponible.");return rows[0];}
 export function setTariff(bid,product,variant,rate){return call("/rest/v1/rpc/mp2_set_variant_tariff",{method:"POST",body:{p_business:bid,p_product:product,p_variant:variant,p_rate:rate}});}
+
+export function myRequests(id){const user=getUser();if(!user)throw Error("Inicia sesión.");return call("/rest/v1/mp2_requests?business_id=eq."+encodeURIComponent(id)+"&owner_id=eq."+encodeURIComponent(user)+"&select=folio,product_id,variant_id,quantity,total_cents,status,created_at&order=created_at.desc&limit=100");}
