@@ -21,7 +21,8 @@ async function call(path,{method="GET",body,prefer}={}){
  if(session)headers.Authorization="Bearer "+session.access;
  if(body!==undefined)headers["Content-Type"]="application/json";
  if(prefer)headers.Prefer=prefer;
- const response=await fetch(origin+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ let response;try{response=await fetch(origin+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",signal:controller.signal});}catch(e){if(controller.signal.aborted)throw Error("La conexión no confirmó la operación. Conserva el intento y vuelve a intentar.");throw e;}finally{clearTimeout(timer);}
  if(!response.ok){const error=Error(response.status===401||response.status===403?"Acceso no autorizado.":"No se pudo completar la operación ("+response.status+").");error.status=response.status;throw error;}
  return response.status===204?null:response.json();
 }
@@ -33,11 +34,11 @@ export async function login(email,password){
 }
 export async function restoreSession(){try{const saved=JSON.parse(sessionStorage.getItem(storageKey())??"null");if(!saved||typeof saved.access!=="string"||typeof saved.userId!=="string"||!Number.isFinite(saved.expires)||saved.expires<=Date.now()){clearSession();return null;}session=saved;const u=await call("/auth/v1/user");if(u.id!==saved.userId)throw Error("Invalid session");return saved.userId;}catch{clearSession();return null;}}
 export async function logout(){try{if(session)await call("/auth/v1/logout?scope=local",{method:"POST"});}finally{clearSession();}}
-export function getUser(){return session?.userId??null;}
+export function getUser(){if(session&&Date.now()>=session.expires){clearSession();return null;}return session?.userId??null;}
 export async function business(){const rows=await call("/rest/v1/mp2_businesses?code=eq.moore-print&select=id");if(rows.length!==1)throw Error("Negocio no disponible.");return rows[0].id;}
 export function catalog(id){return call("/rest/v1/mp2_catalog?business_id=eq."+encodeURIComponent(id)+"&select=product_id,name,category&order=name");}
 export function tariffs(id){return call("/rest/v1/mp2_tariffs?business_id=eq."+encodeURIComponent(id)+"&active=eq.true&select=id,product_id,variant_id,rate_cents");}
-export async function membership(id){const rows=await call("/rest/v1/mp2_memberships?business_id=eq."+encodeURIComponent(id)+"&select=role");return rows[0]?.role??null;}
+export async function membership(id){const user=getUser();if(!user)return null;const rows=await call("/rest/v1/mp2_memberships?business_id=eq."+encodeURIComponent(id)+"&user_id=eq."+encodeURIComponent(user)+"&select=role");return getUser()===user&&rows.length===1?rows[0].role:null;}
 
 
 

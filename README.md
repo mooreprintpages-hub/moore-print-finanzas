@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.23. Offline cifrado, pedidos, pagos, producción, notas y respaldo/restauración. Compilación de firma estable preparada, pendiente de configurar clave privada; temporal separada. Sin adjuntos ni publicación oficial. Ver docs/test-23.md y docs/android-firma-estable.md.
+0.1.0-test.24. App interna, offline cifrado, pagos, producción, notas y respaldo. Pruebas de integración simulada de sincronización y manejo de sesión. Firma estable preparada, pendiente de activación. Sin publicación oficial. Ver docs/test-24.md y docs/validacion-android.md.

@@ -6,8 +6,8 @@ configure_signing
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 TOOLS="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-VERSION="0.1.0-test.23"
-CODE=23
+VERSION="0.1.0-test.24"
+CODE=24
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/classes" "$WORK/dex"
