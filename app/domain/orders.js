@@ -1,0 +1,3 @@
+export const stages=Object.freeze([{id:"design",label:"Diseño pendiente"},{id:"approved",label:"Diseño aprobado"},{id:"production",label:"En producción"},{id:"ready",label:"Listo para entrega"},{id:"delivered",label:"Entregado"}].map(Object.freeze));
+export function nextStage(stage){const i=stages.findIndex(x=>x.id===stage);return i<0?null:stages[i+1]??null;}
+export function parseMoney(value){if(typeof value!=="string"||!/^(?:0|[1-9]\d{0,9})(?:\.\d{1,2})?$/.test(value))throw RangeError("Importe válido con máximo dos decimales.");const [whole,decimal=""]=value.split(".");const cents=BigInt(whole)*100n+BigInt(decimal.padEnd(2,"0"));if(cents<1n||cents>100000000000n)throw RangeError("Importe fuera de rango.");return Number(cents);}

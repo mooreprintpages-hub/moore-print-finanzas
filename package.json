@@ -1,10 +1,10 @@
 {
   "name": "moore-print",
-  "version": "0.1.0",
+  "version": "0.1.0-dev.3",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test tests/*.test.js",
     "check": "node scripts/check.mjs",
     "dev": "node scripts/serve.mjs"
   },

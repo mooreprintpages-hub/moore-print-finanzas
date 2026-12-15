@@ -34,3 +34,10 @@ export async function membership(id){const rows=await call("/rest/v1/mp2_members
 export function submit(body){return call("/rest/v1/rpc/mp2_submit_request",{method:"POST",body});}
 export function requests(id){return call("/rest/v1/mp2_requests?business_id=eq."+encodeURIComponent(id)+"&select=id,folio,product_id,quantity,total_cents,status,created_at&order=created_at.desc&limit=100");}
 export async function accept(id,businessId){const rows=await call("/rest/v1/mp2_requests?id=eq."+encodeURIComponent(id)+"&business_id=eq."+encodeURIComponent(businessId)+"&status=eq.pending",{method:"PATCH",body:{status:"accepted"},prefer:"return=representation"});if(rows.length!==1)throw Error("Solicitud ya atendida o sin permiso.");return rows[0];}
+
+export function clients(id){return call("/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(id)+"&select=id,name,phone&order=name&limit=200");}
+export async function createClient(id,name,phone){const rows=await call("/rest/v1/mp2_clients",{method:"POST",body:{business_id:id,name,phone:phone||null},prefer:"return=representation"});return rows[0];}
+export function orderSummaries(id){return call("/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*&order=created_at.desc&limit=100");}
+export function createOrder(requestId,clientId,total,due){return call("/rest/v1/rpc/mp2_create_order",{method:"POST",body:{p_request:requestId,p_client:clientId,p_total:total,p_due:due}});}
+export function recordPayment(orderId,key,amount,method){return call("/rest/v1/rpc/mp2_record_payment",{method:"POST",body:{p_order:orderId,p_key:key,p_amount:amount,p_method:method}});}
+export async function advanceOrder(id,stage,next){const rows=await call("/rest/v1/mp2_orders?request_id=eq."+encodeURIComponent(id)+"&stage=eq."+encodeURIComponent(stage),{method:"PATCH",body:{stage:next},prefer:"return=representation"});if(rows.length!==1)throw Error("El pedido cambió; actualiza la bandeja.");return rows[0];}
