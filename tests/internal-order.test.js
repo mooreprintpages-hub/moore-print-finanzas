@@ -1,0 +1,9 @@
+import test from "node:test";import assert from "node:assert/strict";import {internalOrderPayload,quickOrderQuote,previewBalance} from "../app/domain/internal-order.js";
+const quote={payload:{p_business:"b",p_product:"lona",p_variant:"standard",p_quantity:2,p_width:1000,p_height:1750},quote:{total_cents:30000,tariff_id:"t"}};
+const fields={client:"",clientName:" Cliente ",phone:"",due:"2026-12-20",advance:"150",method:"cash"};
+test("cliente nuevo, pedido y anticipo",()=>{const p=internalOrderPayload(quote,fields,"owner");assert.equal(p.p_total,30000);assert.equal(p.p_advance,15000);assert.equal(p.p_client_name,"Cliente");assert.equal(p.p_expected_tariff,"t");});
+test("rechaza anticipo superior y precio manual por empleado",()=>{assert.throws(()=>internalOrderPayload(quote,{...fields,advance:"301"},"owner"));assert.throws(()=>internalOrderPayload({...quote,quote:{total_cents:null,tariff_id:null}},{...fields,total:"200"},"employee"));});
+test("empleado no registra anticipo",()=>assert.equal(internalOrderPayload(quote,fields,"employee").p_advance,0));
+
+test("registro libre sin cotizador",()=>{const f={...fields,notes:"2 tazas y 3 playeras",total:"850",advance:"300"};const q=quickOrderQuote("b",f,"owner");const p=internalOrderPayload(q,f,"owner");assert.equal(p.p_product,"libre");assert.equal(p.p_notes,f.notes);assert.equal(p.p_total,85000);assert.equal(p.p_advance,30000);assert.deepEqual(previewBalance("850","300"),{balance:55000});});
+test("descripción requerida y permisos conservados",()=>{assert.throws(()=>quickOrderQuote("b",{...fields,notes:"",total:"300"},"owner"));assert.throws(()=>quickOrderQuote("b",{...fields,notes:"Lona",total:"300"},"employee"));assert.equal(quickOrderQuote("b",{...fields,notes:"Lona",total:"300"},"employee",quote),quote);assert.deepEqual(previewBalance("100","101"),{error:"El anticipo supera el total."});});

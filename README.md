@@ -1,7 +1,10 @@
-# Moore Print · base nueva
+# Moore Print Negocio
 
-Web privada de prueba e instalable en Android desde Chrome como PWA. No es una APK. Catálogo y cotización de ejemplo, más Admin con el mismo folio y roles simulados. El piloto no cobra, no envía WhatsApp y no debe recibir datos reales.
+**0.1.0-test.29** · Android interno y web administrativa con Supabase Pruebas. No publicado. Utilizar datos ficticios.
 
-La web de prueba se ejecuta como Worker. Usa una base D1 nueva mientras no esté configurado Supabase. El adaptador Supabase y el SQL están separados en src y supabase/. No reemplazar main ni activar una base existente sin respaldo y autorización del alcance.
-
-Pruebas: npm run build && npm test. Vista de desarrollo: npm run dev. El servidor local simula inicio de sesión y guarda datos en una base SQLite en memoria. Los archivos del sitio y la API no se guardan fuera de línea.
+- [Guía para la imprenta y validación](docs/test-29.md)
+- [Investigación y decisiones](docs/referencias-operacion.md)
+- [Preparación de producción](docs/official-preflight.md) y [firma privada](docs/cloud-signing.md). La preparación histórica de 1.0.0 no incluye las dos migraciones nuevas.
+- Con Node 22 o posterior, ejecutar `npm run check`, `npm test` y `npm run test:browser` (Chrome). Ejecutar `tests/operations.sql` exclusivamente en Pruebas. El archivo usa una transacción revertida.
+- `npm run web:test` prepara `dist/web-test`. Servir como raíz en localhost o un entorno privado de prueba, entrar en `/admin/`. No abrir por file://. No hay publicación al generar el paquete.
+- La rama genera APK temporal y web de prueba en GitHub Actions. La firma estable y la oficial van por separado.

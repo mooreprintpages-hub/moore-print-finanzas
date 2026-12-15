@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {quoteInput,unitFor} from "../app/domain/quote.js";
+const v=mode=>({product_id:"test",variant_id:"standard",pricing_mode:mode});
+test("área exacta en milímetros",()=>assert.deepEqual(quoteInput("b",v("area"),{width:"1",height:"1.75",quantity:"2"}),{p_business:"b",p_product:"test",p_variant:"standard",p_width:1000,p_height:1750,p_quantity:2}));
+test("longitud, pieza y manual",()=>{assert.equal(quoteInput("b",v("length"),{width:"0,5",quantity:"1"}).p_width,500);assert.equal(quoteInput("b",v("length"),{width:"0.5",quantity:"1"}).p_height,null);for(const mode of ["fixed","manual"])assert.equal(quoteInput("b",v(mode),{quantity:"1"}).p_width,null);assert.equal(unitFor("area"),"m²");});
+test("rechaza dimensiones y cantidades inválidas",()=>{for(const width of ["0","-1","1.0001","101","1e2"])assert.throws(()=>quoteInput("b",v("area"),{width,height:"1",quantity:"1"}),RangeError);for(const quantity of ["0","1.5","10001","-1"])assert.throws(()=>quoteInput("b",v("fixed"),{quantity}),RangeError);});

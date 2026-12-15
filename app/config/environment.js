@@ -1,0 +1,1 @@
+export const environment=Object.freeze({name:"test",version:"0.1.0-test.29",apiOrigin:"https://lpbtxosivhhdunyaqosl.supabase.co",offlineEnabled:true,networkEnabled:true,ordersEnabled:true,adminEnabled:true});

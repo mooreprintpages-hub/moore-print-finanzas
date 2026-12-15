@@ -1,5 +1,12 @@
-dist/server/
-dist/.openai/
-dist/drizzle/
-*.tgz
-*.sqlite
+node_modules/
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.apk
+.DS_Store
+
+app/config/runtime.json
+
+dist/

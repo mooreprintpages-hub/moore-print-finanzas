@@ -1,0 +1,7 @@
+# Pedidos, clientes y pagos · 0.1.0-dev.3
+
+Nueva migración aplicada exclusivamente al proyecto de pruebas. Un pedido por solicitud aceptada; el folio se conserva mediante la referencia original. El precio automático es inmutable y coincide con la solicitud. Para productos sin precio, únicamente el propietario registra el monto manual. Clientes y pedidos visibles solo al personal del negocio. Solo el propietario registra pagos; son inmutables en esta etapa, sin devoluciones ni cancelaciones. El saldo se deriva de los pagos; el bloqueo de fila evita cobros superiores al total. El estado avanza diseño, aprobación, producción, listo y entrega, sin saltos. Fecha de entrega requerida. No se registra una venta real ni se envían mensajes.
+
+QA SQL ejecutada en transacción revertida: solicitud de $300, alta de cliente, conversión repetida, anticipo de $150 con reintento idempotente, saldo $150, sobrepago rechazado, salto de estado rechazado, aprobación válida, acceso ajeno bloqueado. 0 clientes/pedidos/pagos de prueba persistidos. Pruebas de concurrencia real, perfiles reales de empleado/cliente y navegador pendientes. El panel pagina de forma inicial con límites explícitos; faltan paginación completa, cotizaciones versionadas, edición de clientes, movimientos de caja, cancelaciones y reembolsos, bitácora de eventos y artes. No hay APK ni publicación.
+
+CI: seleccionar explícitamente tests/*.test.js porque el descubrimiento automático ejecutaba scripts/configure-test.mjs como test. No se eliminan pruebas reales.

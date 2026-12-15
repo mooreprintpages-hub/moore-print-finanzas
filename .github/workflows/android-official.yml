@@ -1,0 +1,41 @@
+name: Moore Print APK oficial 1.0.0
+on:
+  push:
+    tags: ['mp-official-build-1.0.0']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/tags/mp-official-build-1.0.0' && github.sha == vars.MP_OFFICIAL_APPROVED_COMMIT
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: npm run check
+      - run: npm test
+      - name: Browser smoke against simulated test API
+        run: npm run test:browser
+      - name: Ensure Android SDK
+        run: bash android/setup-sdk.sh
+      - name: Build signed official APK
+        env:
+          MP_SIGNING_MODE: official
+          MP_OFFICIAL_APPROVED: 'yes'
+          MP_OFFICIAL_RUNTIME_FILE: android/official-runtime.json
+          MP_OFFICIAL_KEYSTORE_BASE64: ${{ secrets.MP_OFFICIAL_KEYSTORE_BASE64 }}
+          MP_OFFICIAL_KEYSTORE_PASSWORD: ${{ secrets.MP_OFFICIAL_KEYSTORE_PASSWORD }}
+          MP_OFFICIAL_CERT_SHA256: ${{ vars.MP_OFFICIAL_CERT_SHA256 }}
+        run: bash android/build-test.sh
+      - name: Verify official identity and checksum
+        run: |
+          grep -Fx 'mode=official' dist/signing-info.txt
+          grep -Fx 'package=mx.mooreprint.negocio' dist/signing-info.txt
+          grep -F "versionName='1.0.0'" dist/admin-manifest.txt
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          unzip -p dist/mooreprint-negocio-1.0.0-official.apk assets/www/config/environment.js | grep -F '"offlineEnabled":false'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mooreprint-negocio-1.0.0-official
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

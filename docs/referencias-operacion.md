@@ -1,0 +1,23 @@
+# Referencias para Moore Print · 15 de diciembre de 2026
+
+Se revisaron documentos públicos, ejemplos de implementación de software abierto y flujos de trabajo. No se importaron bibliotecas de esos sistemas, imágenes de pantallas ni código propietario.
+
+| Referencia | Observación útil | Decisión en esta prueba |
+|---|---|---|
+| [Odoo Purchase](https://www.odoo.com/documentation/master/applications/inventory_and_mrp/purchase/products/pricelist.html) y [caso de mínimos de compra](https://github.com/odoo/odoo/issues/175876) | Precio por proveedor, cantidad mínima y plazo son condiciones distintas. Una compra pasada puede ser mayor al mínimo. | Guardar revisiones por trabajo y unidad. No convertir la última cantidad comprada en un mínimo. |
+| [ERPNext Supplier Scorecard](https://docs.frappe.io/erpnext/supplier-scorecard) | Calidad y entrega requieren criterios visibles y ponderación. | Explicar el puntaje y excluir del equilibrio las alternativas sin evaluación. Una siguiente mejora medirá entregas reales. |
+| [ERPNext Stock Ledger](https://github.com/frappe/erpnext/blob/develop/erpnext/stock/stock_ledger.py) y [especificación de stock](https://github.com/frappe/erpnext/blob/develop/erpnext/stock/spec/README.md) | Distinguir el historial de movimientos de la valoración agregada. | Mantener compra, consumo y desperdicio separados y conciliar el costo final del lote. |
+| [Shopify](https://help.shopify.com/en/manual/payments/partial-payments) | El pago parcial se relaciona con un pedido. | Mantener anticipos y liquidaciones individuales con clave de reintento. |
+| [Square](https://squareup.com/help/us/en/article/8344-start-and-end-a-cash-drawer-session) | Fondo inicial, movimiento esperado y conteo real son distintas mediciones. | Guardar cortes de efectivo del día y diferencias. Separar las transferencias. |
+| [Loyverse](https://help.loyverse.com/help/inventory-valuation-report) | El costo de la existencia es distinto del potencial de venta. | Mostrar valor restante del lote y alertas de mínimo. No tratar existencias como beneficio. |
+| [Open Source Point of Sale](https://github.com/opensourcepos/opensourcepos) | Un sistema para comercios puede separar punto de venta, inventario e informes. | Mantener una aplicación compartida, con vistas específicas para propietario y operación. |
+| [Printavo](https://support.printavo.com/hc/en-us/articles/46723922714395-4-2-Customizing-Job-Statuses) | Aprobación, producción y entrega son hitos del taller. | Conservar las etapas de Moore Print. Mostrar el bloqueo como condición aparte para no perder el avance. |
+| [shopVOX](https://help.shopvox.com/article/a7komp1tef-banner-golden-product) | Tamaño, material, acabados y mano de obra intervienen en el costo de lonas. | Distinguir costos de pedido y unidad, superficie, merma y redondeo final. Los acabados se incluyen manualmente. |
+| [printIQ](https://printiq.com/modules/gang-module/) | Agrupar trabajos sobre rollos o planillas puede reducir operaciones compartidas. | Detectar variantes candidatas para revisión. Antes de automatizar hacen falta material, acabado, orientación y fecha compatibles. |
+| [Trello](https://support.atlassian.com/trello/docs/automation-overview/) y [Notion](https://www.notion.com/help/views-filters-and-sorts) | Una regla por vencimiento y distintas vistas de los mismos registros reducen tareas repetidas. | Un panel de prioridades, agenda y búsqueda sobre los pedidos existentes. Sin envíos ni transiciones automáticas. |
+| [SBA](https://www.sba.gov/counseling/plan-your-business/break-even-point-calculator/) y [material educativo sobre inventarios](https://www.ifrs.org/content/dam/ifrs/supporting-implementation/smes/module-13.pdf) | Los costos fijos y el margen de contribución son necesarios para estimar equilibrio. Las salidas de inventario y los pagos tienen momentos distintos. | Estimación explícita con supuestos. Las compras no se deducen nuevamente del resultado al consumir. |
+| [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) y [firma en Android](https://developer.android.com/studio/publish/app-signing) | La autorización se debe aplicar en la base. Las actualizaciones dependen de la identidad de firma. | Pruebas de aislamiento, permisos de columna, paquete de prueba separado y aprobación previa para el oficial. |
+
+## Mejora que merece validación antes de cambiar el proceso
+
+Registrar el motivo de una reimpresión con su consumo y tiempo adicional. Permitiría distinguir fallas de material, cambio del cliente o error de producción y medir qué proveedor genera más retrabajos. No se habilita por defecto. Primero conviene validar quién registra la incidencia y cuándo procede recuperar el costo.

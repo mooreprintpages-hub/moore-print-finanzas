@@ -1,0 +1,8 @@
+# Validación de aceptación — solo datos ficticios
+1. Instalar APK de PRUEBAS; comprobar paquete, versión, firma y entorno. Iniciar sesión propietario y crear pedido ficticio con anticipo. Verificar folio, saldo, etapa y comprobante.
+2. Activar bóveda local, descargar algunos clientes/pedidos. Activar modo avión. Capturar pedido, anticipo, pago sobre pedido descargado y cambio de etapa. Guardar respaldo fuera de la app. Cerrar completamente y reabrir sin red; desbloquear y verificar cada pendiente. Generar nota provisional y copia PDF/PNG; verificar avisos. No enviar datos reales.
+3. Recuperar red, iniciar sesión propietario si venció. Activar sincronización automática para pedidos sin cobros y etapas; confirmar manualmente pagos y anticipos. Interrumpir red durante envío y reintentar sin cambiar claves. Comprobar que no se duplica ningún folio ni pago. Verificar saldo de servidor.
+4. Cambiar una etapa desde otro dispositivo mientras queda cambio offline. Confirmar que el conflicto no sobrescribe estado. Verificar que no se contabiliza un pago rechazado.
+5. Restaurar respaldo en una instalación de pruebas vacía con misma cuenta y contraseña; no operar dos copias activas. Verificar que no se mezclan bóvedas, que clave incorrecta y cuenta distinta no restauran. No desinstalar con pendientes.
+6. Solo después de configurar firma estable y tener dos builds firmados con la misma clave: instalar primera, crear datos ficticios offline, actualizar segunda sin desinstalar, verificar datos. No aceptar pérdida de datos ni publicar web/Android oficial antes de aprobación.
+Estado: protocolo documentado, pruebas físicas no ejecutadas.

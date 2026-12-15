@@ -1,0 +1,2 @@
+# .27 — candidato previo a 1.0.0
+Corrige área segura nativa de Android: padding de contenedor raíz (no WebView) con systemBars/displayCutout/IME en API 30+, comportamiento tradicional en 26–29; revisar navegación física. Fechas dd/mm/aaaa y entrada offline tras inicialización de sesión. Configuración de API generada por build, firma oficial aislada y offline inicial deshabilitado en oficial. .26 pasó CI, producción inspeccionada solo lectura, no se creó APK oficial ni se configuraron secretos. Ver official-preflight.md.

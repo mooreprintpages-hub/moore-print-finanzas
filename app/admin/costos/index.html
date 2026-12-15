@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cotizar · Moore Print · Pruebas</title>
+<link rel="stylesheet" href="../../shared/styles.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="../#pedidos"><img src="../../shared/mooreprint-logo.png" class="wordmark" alt="Moore Print"></a><span class="pill">PRUEBAS</span></header>
+<main class="shell simple">
+<section class="panel" id="access">
+<h2>Cotizar y comparar</h2>
+<p id="status" role="status">Comprobando configuración…</p>
+<form id="login" hidden>
+<label>Correo<input type="email" name="email" autocomplete="username" required></label>
+<label>Contraseña<input type="password" name="password" autocomplete="current-password" required></label>
+<button class="primary">Entrar</button>
+</form>
+<button id="logout" class="secondary" hidden>Cerrar sesión</button>
+</section>
+<section id="workspace" hidden>
+<a href="../#pedidos" class="text-link">‹ Pedidos</a>
+<h1>Cotizar</h1>
+<p class="muted">Costos privados · MXN · Solo propuestas. Tus tarifas quedan intactas.</p>
+<nav class="switcher" aria-label="Cotizador">
+<a href="#calcular" data-nav="calcular">Calcular</a>
+<a href="#proveedores" data-nav="proveedores">Proveedores</a>
+<a href="#historial" data-nav="historial">Historial</a>
+</nav>
+<datalist id="jobs"></datalist>
+<section data-screen="calcular">
+<form id="scenario" class="panel">
+<label>Trabajo a comparar<input name="product" maxlength="100" list="jobs" placeholder="Ej. lona mate" required></label>
+<div class="field-grid">
+<label>Piezas<input name="qty" inputmode="numeric" value="1" required></label>
+<label>Días disponibles<input name="deadline" inputmode="numeric" placeholder="Opcional"></label>
+</div>
+<div id="dimensions" class="field-grid" hidden>
+<label>Ancho o largo (mm)<input name="width" inputmode="numeric"></label>
+<label id="height">Alto (mm)<input name="height" inputmode="numeric"></label>
+</div>
+<div id="layout" class="field-grid" hidden>
+<label>Separación (mm)<input name="gap" inputmode="numeric" value="0"></label>
+<label>Margen (mm)<input name="edge" inputmode="numeric" value="0"></label>
+</div>
+<label id="volume" hidden>Mililitros por pieza<input name="volume" inputmode="numeric"></label>
+<label>Tu precio total (opcional)<input name="manual" inputmode="decimal" placeholder="Comparar con mi precio"></label>
+<details class="optional" id="extras" open>
+<summary>Costos adicionales del pedido</summary>
+<p class="muted">Solo lo que no incluye la oferta. Escribe 0 cuando no aplique.</p>
+<div class="field-grid">
+<label>Mano de obra<input name="labor" inputmode="decimal" required></label>
+<label>Otros materiales<input name="extra" inputmode="decimal" required></label>
+<label>Operación asignada<input name="overhead" inputmode="decimal" required></label>
+<label>Entrega al cliente<input name="travel" inputmode="decimal" required></label>
+</div>
+</details>
+<details class="optional">
+<summary>Márgenes y redondeo</summary>
+<p class="muted">Porcentaje sobre venta, por simulación. En lona se redondea cada pieza hacia arriba a $5.</p>
+<div class="field-grid">
+<label>Económico (%)<input name="low" inputmode="numeric" value="15"></label>
+<label>Recomendado (%)<input name="target" inputmode="numeric" value="30"></label>
+<label>Alto (%)<input name="high" inputmode="numeric" value="40"></label>
+<label>Redondear pieza a<select name="step"><option value="1">$0.01</option><option value="100">$1</option><option value="500">$5</option><option value="1000">$10</option></select></label>
+</div>
+</details>
+<button class="primary full">Comparar costos</button>
+</form>
+<p role="status" id="quote-status"></p>
+<div id="result"></div>
+<h2>Ofertas vigentes</h2>
+<div id="current"></div>
+</section>
+<section data-screen="proveedores" hidden>
+<details class="panel optional" id="new-vendor">
+<summary>+ Registrar proveedor</summary>
+<form id="supplier">
+<label>Nombre<input name="name" maxlength="100" required></label>
+<label>Contacto<input name="contact" maxlength="160"></label>
+<label>Ubicación<input name="location" maxlength="200"></label>
+<button class="primary">Guardar proveedor</button>
+</form>
+</details>
+<form id="offer" class="panel">
+<h2>Precio de proveedor</h2>
+<label>Proveedor<select name="supplier" required></select></label>
+<div id="vendors"></div>
+<label>Producto o servicio<input name="product" maxlength="100" list="jobs" required></label>
+<p class="muted">Usa el mismo nombre para trabajos equivalentes. Guardar otra oferta del mismo proveedor, producto y unidad conserva la anterior en Historial.</p>
+<div class="field-grid">
+<label>Unidad<select name="basis"></select></label>
+<label>Precio por unidad<input name="rate" inputmode="decimal" required></label>
+<label id="pack" hidden>Piezas por presentación<input name="pack" inputmode="numeric"></label>
+<label id="sheet-width" hidden>Ancho (mm)<input name="sheetWidth" inputmode="numeric"></label>
+<label id="sheet-height" hidden>Alto (mm)<input name="sheetHeight" inputmode="numeric"></label>
+<label>Pedido mínimo<input name="minimum" inputmode="decimal" placeholder="0 si no hay" required></label>
+<label>Entrega (días)<input name="days" inputmode="numeric" required></label>
+<label>Envío<input name="freight" inputmode="decimal" required></label>
+<label>Traslado<input name="transit" inputmode="decimal" required></label>
+<label>Merma (%)<input name="waste" inputmode="numeric" required></label>
+<label>Disponible<select name="available"><option value="yes">Sí</option><option value="no">No</option></select></label>
+</div>
+<details class="optional">
+<summary>Descuento, desempeño e incidencias</summary>
+<div class="field-grid">
+<label>Descuento (%)<input name="discount" value="0" inputmode="numeric"></label>
+<label>Desde (unidades)<input name="threshold" inputmode="decimal"></label>
+<label>Calidad (1 a 5)<input name="quality" inputmode="numeric"></label>
+<label>A tiempo (%)<input name="reliability" inputmode="numeric"></label>
+</div>
+<label>Observaciones<textarea name="notes" maxlength="400"></textarea></label>
+</details>
+<button class="primary full">Guardar oferta</button>
+</form>
+<p id="save-status" role="status"></p>
+</section>
+<section data-screen="historial" hidden>
+<h2>Propuestas de venta</h2>
+<p class="muted">Un precio guardado sigue pendiente hasta que lo autorices y registres el pedido. Revisa su vigencia antes de usarlo.</p>
+<div id="proposals"></div>
+<h2>Cambios de precio</h2>
+<label>Buscar producto<input type="search" id="search-offers"></label>
+<div id="history"></div>
+<a class="text-link" href="../finanzas/#inventario">Ver compras por lote ›</a>
+</section>
+</section>
+</main>
+<script type="module" src="./main.js"></script>
+</body></html>

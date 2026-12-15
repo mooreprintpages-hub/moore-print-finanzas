@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {agendaGroups,addDays} from "../app/domain/delivery-agenda.js";
+const order=(id,due_date,stage="design")=>({request_id:id,due_date,stage,created_at:"2026-12-01T12:00:00Z",balance_cents:100});
+test("agenda agrupa atrasados, semana y posteriores sin contar entregados",()=>{const rows=[order("a","2026-12-13"),order("b","2026-12-14"),order("c","2026-12-15","production"),order("d","2026-12-20","ready"),order("e","2026-12-21"),order("f","2026-12-14","delivered")];const g=agendaGroups(rows,"2026-12-14");assert.deepEqual(g.filter(x=>x.orders.length).map(x=>[x.id,x.orders.map(o=>o.request_id)]),[["overdue",["a"]],["2026-12-14",["b"]],["2026-12-15",["c"]],["2026-12-20",["d"]],["later",["e"]]]);});
+test("fecha cruza mes y año",()=>{assert.equal(addDays("2026-12-31",1),"2027-01-01");assert.equal(addDays("2028-02-28",1),"2028-02-29");});

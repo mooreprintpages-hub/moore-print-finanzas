@@ -1,0 +1,7 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {collectWorkPages} from "../app/domain/work-queue.js";
+import {readPage,combineFilters,historyCursor,searchFilter} from "../app/domain/paging.js";
+test("100000 pedidos simulados sin pérdida ni duplicación",async()=>{const count=100000;let calls=0;const rows=await collectWorkPages(async(cursor,limit)=>{calls++;const start=cursor===null?0:Number(cursor)+1;return Array.from({length:Math.max(0,Math.min(limit,count-start))},(_,i)=>({request_id:String(start+i).padStart(6,"0")}));},200);assert.equal(rows.length,count);assert.equal(new Set(rows.map(r=>r.request_id)).size,count);assert.equal(rows.at(-1).request_id,"099999");assert.equal(calls,501);});
+test("10000 clientes simulados paginados sin tope",()=>{let cursor=-1,seen=new Set(),more=true;while(more){const start=cursor+1;const p=readPage(Array.from({length:Math.max(0,Math.min(51,10000-start))},(_,i)=>({id:start+i})));for(const row of p.rows){assert(!seen.has(row.id));seen.add(row.id);cursor=row.id;}more=p.more;}assert.equal(seen.size,10000);assert.equal(cursor,9999);});
+test("búsqueda de historial combina cursor y texto con AND",()=>{const group=combineFilters(searchFilter(["folio","client_name"],"María"),historyCursor({created_at:"2026-12-15T01:00:00+00:00",request_id:"11111111-1111-1111-1111-111111111111"}));assert.match(decodeURIComponent(group),/^&and=\(or\(folio\.ilike\./);assert.match(decodeURIComponent(group),/,or\(created_at\.lt\./);assert.equal(combineFilters("",""),"");});

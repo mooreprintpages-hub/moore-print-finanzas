@@ -1,7 +1,8 @@
-# Moore Print · piloto aislado
+# Moore Print — instrucciones obligatorias
 
-- Público y Admin comparten un folio. No usar pedidos, clientes ni tarifas reales por defecto.
-- Este piloto vive en un Site privado nuevo; no cambiar accesos, publicar públicamente, ni tocar la web actual, GitHub main, Supabase real o WhatsApp.
-- Los precios vienen de cálculos exactos con tarifas aprobadas o de captura manual del rol autorizado; no se infieren con IA.
-- Montos en centavos MXN; redondeo de lona hacia arriba a $5 por pieza, luego multiplicar. Tazas sin precio automático.
-- Prueba los dos flujos, reintento de solicitud, versión de edición, privacidad por dueño y roles de demostración. No presentar roles simulados como cuentas reales de empleados.
+- Reconstrucción desde cero: no copiar código del piloto anterior. Corregir causas raíz, no parches ni lógica duplicada.
+- Leer la skill correspondiente en `.agents/skills/mooreprint-*/SKILL.md` antes de modificar cada módulo; combinar las aplicables. `docs/alcance.md` define alcance inicial y criterios.
+- Mantener pruebas y producción aisladas. No modificar main, web oficial, datos reales, WhatsApp ni accesos sin autorización específica. No publicar ninguna prueba. Mantener funciones avanzadas fuera del flujo diario. No agregar fotografías ni archivos adjuntos a pedidos, ni almacenamiento de diseños; sí permitir exportar comprobantes.
+- App exclusivamente interna para el negocio; sin app pública ni solicitudes de clientes. Sin límites artificiales en cantidad de clientes/pedidos ni historial truncado; consultas paginadas y búsquedas completas. Un folio por pedido; precios aprobados, no inventados; centavos MXN, redondeo por pieza; roles y RLS reales. Nunca guardar secretos ni datos personales en Git.
+- Plan gratuito; no activar facturación. No afirmar que un build, despliegue o prueba se ejecutó sin evidencia.
+- PR revisable; pruebas automatizadas y APK instalable independiente, aprobación explícita antes de release oficial de web o Android. Entregar enlaces directos cuando existan.

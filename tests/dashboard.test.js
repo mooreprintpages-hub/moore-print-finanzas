@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {dashboard,localDay} from "../app/domain/dashboard.js";
+test("día de operación en México",()=>assert.equal(localDay(new Date("2026-12-15T02:30:00Z")),"2026-12-14"));
+test("tablero usa pedidos registrados y excluye entregados de vencidos",()=>{const x=dashboard([{stage:"design",due_date:"2026-12-14",created_at:"2026-12-15T02:30:00Z",total_cents:30000,balance_cents:15000},{stage:"delivered",due_date:"2026-12-13",created_at:"2026-12-13T12:00:00Z",total_cents:10000,balance_cents:0}],[{status:"pending"},{status:"accepted"}],"2026-12-14");assert.deepEqual(x,{balance:15000,createdToday:30000,dueToday:1,overdue:0,pending:1,counts:{design:1,approved:0,production:0,ready:0}});});
