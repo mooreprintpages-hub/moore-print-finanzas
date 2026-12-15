@@ -1,2 +1,2 @@
-# Moore Print · Negocio
-0.1.0-test.4. Una sola aplicación interna: pedidos directos, clientes, anticipos, saldos, entregas, precios, gastos e inventario. Android test APK única; no app pública. Supabase Pruebas; no datos reales ni publicación oficial. Node.js 22+, npm run check, npm test. Ver docs/test-4.md y AGENTS.md.
+# Moore Print Negocio
+0.1.0-test.5. Prioridad: registro sencillo de pedidos, clientes, precio, anticipo, saldo y fecha de entrega. Cotizador opcional. Sin app pública ni publicación oficial. Solo Supabase Pruebas. Ver docs/test-5.md y AGENTS.md.
