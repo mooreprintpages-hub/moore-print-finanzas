@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.5. Prioridad: registro sencillo de pedidos, clientes, precio, anticipo, saldo y fecha de entrega. Cotizador opcional. Sin app pública ni publicación oficial. Solo Supabase Pruebas. Ver docs/test-5.md y AGENTS.md.
+0.1.0-test.6. Registro y seguimiento de pedidos: pendientes, diseño, producción, listos, entregados, anticipos y saldos. Una sola app interna, sin publicación oficial. Supabase Pruebas. Ver docs/test-6.md y AGENTS.md.

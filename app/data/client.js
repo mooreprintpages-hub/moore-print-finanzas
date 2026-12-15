@@ -1,3 +1,4 @@
+import {collectWorkPages,mergeWorkPages} from "../domain/work-queue.js";
 // Test project only. Publishable key is supplied at build/runtime; never use a secret.
 const origin="https://lpbtxosivhhdunyaqosl.supabase.co";
 let key,session=null;
@@ -57,3 +58,5 @@ export function setTariff(bid,product,variant,rate){return call("/rest/v1/rpc/mp
 
 
 export async function newInternalOrder(body){const rows=await call("/rest/v1/rpc/mp2_new_internal_order",{method:"POST",body});if(!Array.isArray(rows)||rows.length!==1||!rows[0].folio)throw Error("No se confirmó el pedido.");return rows[0];}
+
+export async function workQueue(id){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*";const [open,history]=await Promise.all([collectWorkPages((cursor,limit)=>call(base+"&or=(stage.neq.delivered,balance_cents.gt.0)&order=request_id.asc&limit="+limit+(cursor?"&request_id=gt."+encodeURIComponent(cursor):""))),call(base+"&stage=eq.delivered&balance_cents=eq.0&order=created_at.desc,request_id.desc&limit=100")]);return mergeWorkPages(open,history);}
