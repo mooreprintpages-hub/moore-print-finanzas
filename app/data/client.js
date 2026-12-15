@@ -29,10 +29,10 @@ export async function logout(){try{if(session)await call("/auth/v1/logout",{meth
 export function getUser(){return session?.userId??null;}
 export async function business(){const rows=await call("/rest/v1/mp2_businesses?code=eq.moore-print&select=id");if(rows.length!==1)throw Error("Negocio no disponible.");return rows[0].id;}
 export function catalog(id){return call("/rest/v1/mp2_catalog?business_id=eq."+encodeURIComponent(id)+"&select=product_id,name,category&order=name");}
-export function tariffs(id){return call("/rest/v1/mp2_tariffs?business_id=eq."+encodeURIComponent(id)+"&select=product_id,rate_cents");}
+export function tariffs(id){return call("/rest/v1/mp2_tariffs?business_id=eq."+encodeURIComponent(id)+"&active=eq.true&select=id,product_id,variant_id,rate_cents");}
 export async function membership(id){const rows=await call("/rest/v1/mp2_memberships?business_id=eq."+encodeURIComponent(id)+"&select=role");return rows[0]?.role??null;}
-export function submit(body){return call("/rest/v1/rpc/mp2_submit_request",{method:"POST",body});}
-export function requests(id){return call("/rest/v1/mp2_requests?business_id=eq."+encodeURIComponent(id)+"&select=id,folio,product_id,quantity,total_cents,status,created_at&order=created_at.desc&limit=100");}
+export function submit(body){return call("/rest/v1/rpc/mp2_submit_variant_request",{method:"POST",body});}
+export function requests(id){return call("/rest/v1/mp2_requests?business_id=eq."+encodeURIComponent(id)+"&select=id,folio,product_id,variant_id,width_mm,height_mm,notes,quantity,total_cents,status,created_at&order=created_at.desc&limit=100");}
 export async function accept(id,businessId){const rows=await call("/rest/v1/mp2_requests?id=eq."+encodeURIComponent(id)+"&business_id=eq."+encodeURIComponent(businessId)+"&status=eq.pending",{method:"PATCH",body:{status:"accepted"},prefer:"return=representation"});if(rows.length!==1)throw Error("Solicitud ya atendida o sin permiso.");return rows[0];}
 
 export function clients(id){return call("/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(id)+"&select=id,name,phone&order=name&limit=200");}
@@ -45,3 +45,7 @@ export async function advanceOrder(id,stage,next){const rows=await call("/rest/v
 const financeTables=Object.freeze({suppliers:"mp2_suppliers",materials:"mp2_materials",purchases:"mp2_purchases",usage:"mp2_material_usage",expenses:"mp2_expenses",lots:"mp2_lot_balance",flow:"mp2_finance_flow",margins:"mp2_order_margin"});
 export function financeList(type,bid){const table=financeTables[type];if(!table)throw Error("Recurso inválido.");const order=type==="suppliers"||type==="materials"?"&order=name":type==="lots"?"&order=created_at.desc":"";return call("/rest/v1/"+table+"?business_id=eq."+encodeURIComponent(bid)+"&select=*"+order+"&limit=200");}
 export async function financeInsert(type,body){const table=financeTables[type];if(!["suppliers","materials","purchases","usage","expenses"].includes(type))throw Error("Recurso inválido.");const hasKey=Boolean(body.request_key);const rows=await call("/rest/v1/"+table+(hasKey?"?on_conflict=business_id,request_key":""),{method:"POST",body,prefer:hasKey?"resolution=ignore-duplicates,return=representation":"return=representation"});if(rows.length===1)return rows[0];if(!hasKey)throw Error("No se confirmó el registro.");const existing=await call("/rest/v1/"+table+"?business_id=eq."+encodeURIComponent(body.business_id)+"&request_key=eq."+encodeURIComponent(body.request_key)+"&select=*");if(existing.length!==1||Object.entries(body).some(([key,value])=>String(existing[0][key])!==String(value)))throw Error("No se pudo confirmar el movimiento; revisa el historial.");return existing[0];}
+
+export function variants(id){return call("/rest/v1/mp2_variants?business_id=eq."+encodeURIComponent(id)+"&select=product_id,variant_id,label,pricing_mode,round_cents&order=variant_id");}
+export async function quoteVariant(payload){const rows=await call("/rest/v1/rpc/mp2_quote_variant",{method:"POST",body:payload});if(!Array.isArray(rows)||rows.length!==1)throw Error("Cotización no disponible.");return rows[0];}
+export function setTariff(bid,product,variant,rate){return call("/rest/v1/rpc/mp2_set_variant_tariff",{method:"POST",body:{p_business:bid,p_product:product,p_variant:variant,p_rate:rate}});}

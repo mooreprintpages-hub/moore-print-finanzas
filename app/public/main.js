@@ -1,27 +1,6 @@
-import {catalog} from "../domain/catalog.js";
-import {quoteLona,formatMXN} from "../domain/quote.js";
-import {environment} from "../config/environment.js";
-const $ = id => document.getElementById(id);
-const search=$("search"), products=$("products"), filters=$("filters"), result=$("result");
-const categories=["Todos",...new Set(catalog.map(x=>x.category))];
-let category="Todos";
-const normalize=value=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es-MX");
-function element(tag,text,cls){const el=document.createElement(tag);if(text)el.textContent=text;if(cls)el.className=cls;return el;}
-function render(){
- const filtered=catalog.filter(x=>(category==="Todos"||x.category===category)&&normalize(x.name+" "+x.detail).includes(normalize(search.value.trim())));
- products.replaceChildren();$("count").textContent=filtered.length+" productos";
- for(const p of filtered){
-  const card=element("article","","product");card.append(element("span",p.category,"eyebrow"),element("h3",p.name),element("p",p.detail,"muted"),element("p",p.referenceRateCents?formatMXN(p.referenceRateCents)+"/m² · referencia":"Precio por confirmar","price"));
-  if(p.id==="lona"){const link=element("a","Cotizar","text-link");link.href="#cotizador";card.append(link);}products.append(card);
- }
- if(!filtered.length)products.append(element("p","No se encontraron productos."));
- for(const btn of filters.children)btn.setAttribute("aria-pressed",String(btn.textContent===category));
-}
-for(const c of categories){const btn=element("button",c);btn.type="button";btn.addEventListener("click",()=>{category=c;render()});filters.append(btn);}
-search.addEventListener("input",render);
-$("quote").addEventListener("submit",event=>{
- event.preventDefault();const data=new FormData(event.currentTarget);result.replaceChildren();
- try{const q=quoteLona(String(data.get("width")).trim().replace(",","."),String(data.get("height")).trim().replace(",","."),Number(data.get("quantity")),catalog.find(x=>x.id==="lona").referenceRateCents);result.append(element("p","Total estimado","eyebrow"),element("strong",formatMXN(q.totalCents)),element("p",formatMXN(q.pieceCents)+" por pieza","muted"));}
- catch(error){result.append(element("p",error instanceof RangeError?error.message:"No se pudo calcular.","error"));}
-});
-$("version").textContent=environment.version;render();
+import {initialize,business,catalog,variants,tariffs} from "../data/client.js";import {catalogOptions} from "../domain/catalog.js";import {formatMXN,unitFor} from "../domain/quote.js";import {createQuoteForm} from "../shared/quote-form.js";
+const $=id=>document.getElementById(id),el=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;return x;};let products=[],category="Todos",control;
+const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es-MX");
+function render(){const root=$("products");root.replaceChildren();for(const p of products){if(category!=="Todos"&&p.category!==category)continue;if(!normalize(p.name+" "+p.variants.map(x=>x.label).join(" ")).includes(normalize($("search").value)))continue;const card=el("article","");card.className="product";card.append(el("h3",p.name),el("p",p.category));for(const v of p.variants){const line=el("p",v.label+" · "+(v.tariff?formatMXN(v.tariff.rate_cents)+"/"+unitFor(v.pricing_mode):"Precio por confirmar"));card.append(line);}const b=el("button","Cotizar");b.type="button";b.className="primary";b.onclick=()=>{control.select(p.product_id);$("cotizador").scrollIntoView({behavior:"smooth"});};card.append(b);root.append(card);}if(!root.children.length)root.append(el("p","Sin resultados."));for(const b of $("filters").children)b.setAttribute("aria-pressed",String(b.textContent===category));}
+$("search").oninput=render;
+try{await initialize();const bid=await business();const [p,v,t]=await Promise.all([catalog(bid),variants(bid),tariffs(bid)]);products=catalogOptions(p,v,t);control=createQuoteForm($("quote"),products,bid,{onChange:()=>$("request").hidden=true,onQuote:({payload})=>{const q=new URLSearchParams({product:payload.p_product,variant:payload.p_variant,quantity:String(payload.p_quantity)});if(payload.p_width!==null)q.set("width",String(payload.p_width/1000));if(payload.p_height!==null)q.set("height",String(payload.p_height/1000));$("request").href="./solicitudes/?"+q;$("request").hidden=false;}});for(const c of ["Todos",...new Set(products.map(x=>x.category))]){const b=el("button",c);b.type="button";b.onclick=()=>{category=c;render();};$("filters").append(b);}render();$("cotizador").hidden=false;$("status").textContent="Catálogo conectado a Supabase Pruebas. Tarifas de prueba; sin compras ni mensajes reales.";}catch(e){$("status").textContent=e.message;}

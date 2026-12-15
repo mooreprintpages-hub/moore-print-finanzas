@@ -1,19 +1,5 @@
-// Monetary calculations use integer centavos and exact millimeter dimensions.
-export function quoteLona(width,height,quantity,rateCents){
-  function millimeters(value){
-    if(typeof value!=="string"||!/^(?:0|[1-9]\d{0,2})(?:\.\d{1,3})?$/.test(value)) throw new RangeError("Medida en metros: máximo tres decimales.");
-    const [whole,fraction=""]=value.split(".");
-    const mm=BigInt(whole)*1000n+BigInt(fraction.padEnd(3,"0"));
-    if(mm<1n||mm>100000n)throw new RangeError("Medida fuera de rango (0.001 a 100 m).");
-    return mm;
-  }
-  if(!Number.isSafeInteger(quantity)||quantity<1||quantity>10000)throw new RangeError("Cantidad entre 1 y 10,000.");
-  if(!Number.isSafeInteger(rateCents)||rateCents<1||rateCents>10000000)throw new RangeError("Tarifa inválida.");
-  const raw=millimeters(width)*millimeters(height)*BigInt(rateCents);
-  const step=500n*1000000n;
-  const piece=((raw+step-1n)/step)*500n;
-  const total=piece*BigInt(quantity);
-  if(total>BigInt(Number.MAX_SAFE_INTEGER))throw new RangeError("Importe fuera de rango.");
-  return {pieceCents:Number(piece),totalCents:Number(total)};
-}
-export const formatMXN = cents => new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(cents/100);
+// The database is the single pricing engine. This module validates input and presents money.
+export const formatMXN=cents=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN"}).format(Number(cents)/100);
+export const unitFor=mode=>({fixed:"pieza",area:"m²",length:"metro lineal",manual:"cotización manual"})[mode]??"";
+function mm(value){if(!/^(?:0|[1-9]\d{0,2})(?:\.\d{1,3})?$/.test(value))throw RangeError("Medida en metros con hasta tres decimales.");const [whole,frac=""]=value.split(".");const n=Number(whole)*1000+Number(frac.padEnd(3,"0"));if(n<1||n>100000)throw RangeError("Medida entre 0.001 y 100 m.");return n;}
+export function quoteInput(business,variant,data){const q=String(data.quantity);if(!/^[1-9]\d{0,4}$/.test(q)||Number(q)>10000)throw RangeError("Cantidad entre 1 y 10,000.");const mode=variant.pricing_mode;if(!["fixed","area","length","manual"].includes(mode))throw RangeError("Modalidad inválida.");return {p_business:business,p_product:variant.product_id,p_variant:variant.variant_id,p_width:mode==="area"||mode==="length"?mm(String(data.width).trim().replace(",",".")):null,p_height:mode==="area"?mm(String(data.height).trim().replace(",",".")):null,p_quantity:Number(q)};}

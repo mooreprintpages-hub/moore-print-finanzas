@@ -1,1 +1,1 @@
-export const environment=Object.freeze({name:"preview",version:"0.1.0-dev.4",networkEnabled:false,ordersEnabled:false,adminEnabled:false}); // Landing-page offline preview; connected test screens have independent runtime configuration.
+export const environment=Object.freeze({name:"test",version:"0.1.0-dev.5",networkEnabled:true,ordersEnabled:true,adminEnabled:true}); // Test project only; connected screens require valid runtime and authorization.
