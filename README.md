@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.16. Captura offline Android cifrada, sincronización manual, pedidos/clientes paginados, producción, agenda y comprobantes. Sin adjuntos. Entorno de pruebas, no publicación oficial. Ver docs/test-16.md.
+0.1.0-test.17. Captura offline cifrada, copias selectivas de clientes/pedidos, sincronización manual, producción y comprobantes. Sin adjuntos. Entorno de pruebas; no publicación oficial. Ver docs/test-17.md.
