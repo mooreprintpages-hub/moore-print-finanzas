@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.17. Captura offline cifrada, copias selectivas de clientes/pedidos, sincronización manual, producción y comprobantes. Sin adjuntos. Entorno de pruebas; no publicación oficial. Ver docs/test-17.md.
+0.1.0-test.18. Captura offline cifrada, copias de clientes/pedidos, agenda local y cambios de producción con control de conflictos. Sin adjuntos, sin publicación oficial. Ver docs/test-18.md.

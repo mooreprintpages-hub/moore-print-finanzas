@@ -69,3 +69,5 @@ export async function updateWork(order,changes){const rows=await call("/rest/v1/
 export function orderHistory(id){return call("/rest/v1/mp2_order_events?order_id=eq."+encodeURIComponent(id)+"&select=id,action,before_state,after_state,created_at&order=id.desc&limit=50");}
 
 export async function paymentHistory(orderId){const base="/rest/v1/mp2_payments?order_id=eq."+encodeURIComponent(orderId)+"&select=id,order_id,amount_cents,method,created_at&order=id.asc";const rows=await collectWorkPages((cursor,limit)=>call(base+"&limit="+limit+(cursor?"&id=gt."+encodeURIComponent(cursor):"")),200,"id");return rows.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||String(b.id).localeCompare(String(a.id)));}
+
+export async function orderById(bid,id){const rows=await call("/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(bid)+"&request_id=eq."+encodeURIComponent(id)+"&select=*");return rows[0]??null;}

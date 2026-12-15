@@ -1,0 +1,5 @@
+import {nextStage} from "./orders.js";
+import {addDays} from "./delivery-agenda.js";
+export function agendaMatch(row,group,today){if(row.kind!=="orders"||row.stage==="delivered"||!/^\d{4}-\d{2}-\d{2}$/.test(row.due))return false;switch(group){case "overdue":return row.due<today;case "today":return row.due===today;case "tomorrow":return row.due===addDays(today,1);case "week":return row.due>addDays(today,1)&&row.due<=addDays(today,6);case "later":return row.due>addDays(today,6);default:return true;}}
+export function planStage(row){const target=nextStage(row.stage);if(row.kind!=="orders"||!target||row.blocked||!row.updatedAt||!Number.isFinite(Date.parse(row.updatedAt)))throw Error("Descarga una copia actualizada y sin bloqueo antes de avanzar.");return {version:1,id:row.id,original:row.stage,target:target.id,updatedAt:row.updatedAt,snapshot:row,attempted:false};}
+export function stageDecision(change,current){if(!current||current.request_id!==change.id)return "conflict";if(current.stage===change.target)return "satisfied";if(current.stage!==change.original||current.updated_at!==change.updatedAt||current.blocked_reason)return "conflict";return "send";}
