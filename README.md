@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.10. Pedidos, producción, agenda, comprobantes visuales, recibos individuales y liquidación. App interna, Supabase Pruebas; sin publicación oficial. Ver docs/test-10.md y AGENTS.md.
+0.1.0-test.11. Registro rápido, seguimiento, agenda, comprobantes y recibos, borradores de sesión y saldos. Sin fotografías ni adjuntos de pedidos. App interna, Supabase Pruebas, sin publicación oficial. Ver docs/test-11.md y AGENTS.md.

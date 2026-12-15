@@ -20,7 +20,7 @@ async function call(path,{method="GET",body,prefer}={}){
  if(body!==undefined)headers["Content-Type"]="application/json";
  if(prefer)headers.Prefer=prefer;
  const response=await fetch(origin+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
- if(!response.ok)throw Error(response.status===401||response.status===403?"Acceso no autorizado.":"No se pudo completar la operación ("+response.status+").");
+ if(!response.ok){const error=Error(response.status===401||response.status===403?"Acceso no autorizado.":"No se pudo completar la operación ("+response.status+").");error.status=response.status;throw error;}
  return response.status===204?null:response.json();
 }
 export async function login(email,password){
