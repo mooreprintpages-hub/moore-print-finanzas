@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {quantity,totals} from "../app/domain/finance.js";
+test("unidades indivisibles de inventario",()=>{assert.equal(quantity("100"),100);for(const x of ["0","1.5","-1","1e2","100000001"])assert.throws(()=>quantity(x),RangeError);});
+test("flujo sin duplicar compras ni cobros",()=>{assert.deepEqual(totals([{received_cents:15000,purchases_cents:10000,expenses_cents:2000,net_flow_cents:3000},{received_cents:5000,purchases_cents:0,expenses_cents:1000,net_flow_cents:4000}]),{received_cents:20000,purchases_cents:10000,expenses_cents:3000,net_flow_cents:7000});});
