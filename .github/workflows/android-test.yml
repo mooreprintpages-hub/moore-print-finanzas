@@ -1,0 +1,26 @@
+name: Android test APKs
+on:
+  push:
+    branches: ['rebuild/moore-print-v1']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/rebuild/moore-print-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: npm run check
+      - run: npm test
+      - name: Ensure Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and verify both test APKs
+        run: bash android/build-test.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mooreprint-android-test-1
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
