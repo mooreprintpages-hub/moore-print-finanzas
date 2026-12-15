@@ -1,0 +1,16 @@
+import {seal,unseal,unlockVault,vaultScope,matchesVault} from "./offline-vault.js";
+export const backupLimit=4*1024*1024;
+export const pendingStores=Object.freeze(["orders","stages","payments"]);
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+function b64(value){const bytes=new Uint8Array(value);let s="";for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s);}
+function bytes(value){if(typeof value!=="string"||value.length>backupLimit)throw Error("Respaldo inválido.");return Uint8Array.from(atob(value),c=>c.charCodeAt(0));}
+function pack(box){return {iv:b64(box.iv),cipher:b64(box.cipher)};}
+function unpack(box){const iv=bytes(box.iv),cipher=bytes(box.cipher);if(iv.length!==12||cipher.length<16)throw Error("Respaldo inválido.");return {iv,cipher:cipher.buffer};}
+function metaOut(meta){return {id:"vault",version:1,user:meta.user,business:meta.business,salt:b64(meta.salt),check:pack(meta.check)};}
+function metaIn(meta){if(meta?.version!==1||meta.id!=="vault"||!uuid.test(meta.user)||!uuid.test(meta.business))throw Error("Cuenta del respaldo inválida.");const salt=bytes(meta.salt);if(salt.length!==16)throw Error("Respaldo inválido.");return {...meta,salt,check:unpack(meta.check)};}
+const aad=(store,id)=>store==="orders"?id:store==="stages"?"stage:"+id:"payment:"+id;
+export async function makeBackup(ctx,stores,now=new Date().toISOString()){const rows={};for(const store of pendingStores){if(!Array.isArray(stores[store]))throw Error("Cola no disponible.");rows[store]=stores[store].map(r=>({id:r.id,box:pack(r.box)}));}
+ const body={version:1,created:now,rows};const outer={format:"mooreprint-offline-backup",version:1,environment:"test",meta:metaOut(ctx.meta),body:pack(await seal(ctx.key,ctx.scope,"backup-v1",body))};const result=JSON.stringify(outer);if(result.length>backupLimit)throw Error("El respaldo excede 4 MiB. Sincroniza algunos movimientos antes de exportar; no se ha borrado nada.");return result;}
+export async function restoreBackup(text,password,account){if(typeof text!=="string"||text.length>backupLimit)throw Error("Archivo demasiado grande o inválido.");const outer=JSON.parse(text);if(outer.format!=="mooreprint-offline-backup"||outer.version!==1||outer.environment!=="test")throw Error("Formato o entorno de respaldo incorrecto.");const meta=metaIn(outer.meta);if(!matchesVault(meta,account))throw Error("El respaldo pertenece a otra cuenta o negocio.");const key=await unlockVault(meta,password),scope=vaultScope(meta.user,meta.business),body=await unseal(key,scope,"backup-v1",unpack(outer.body));
+ if(body.version!==1||!Number.isFinite(Date.parse(body.created)))throw Error("Respaldo inválido.");const stores={};for(const store of pendingStores){const rows=body.rows?.[store];if(!Array.isArray(rows))throw Error("Cola inválida.");const seen=new Set();stores[store]=[];for(const row of rows){if(!uuid.test(row.id)||seen.has(row.id))throw Error("Registro duplicado o inválido.");seen.add(row.id);const box=unpack(row.box),item=await unseal(key,scope,aad(store,row.id),box);if(item.version!==1||(store==="payments"?item.order!==row.id:item.id!==row.id)||store==="orders"&&item.payload?.p_business!==meta.business)throw Error("Registro fuera de alcance.");stores[store].push({id:row.id,box});}}
+ return {meta,stores,created:body.created};}

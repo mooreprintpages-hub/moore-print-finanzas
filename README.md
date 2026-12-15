@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.21. Offline cifrado: pedidos, copias, agenda, etapas, notas, sincronización automática de movimientos no monetarios y confirmación manual de anticipos y pagos. Entorno de pruebas, sin adjuntos ni publicación oficial. Ver docs/test-21.md.
+0.1.0-test.22. Offline cifrado: pedidos, pagos, etapas, notas, sincronización y respaldo/restauración de pendientes. App interna de pruebas, sin adjuntos ni publicación oficial. Ver docs/test-22.md.
