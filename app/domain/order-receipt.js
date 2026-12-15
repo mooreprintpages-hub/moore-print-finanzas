@@ -16,6 +16,7 @@ export function receiptModel(order,kind="note",payment=null){
   // No historical balance is inferred: the note of order has the current totals.
   r.amounts=[["Importe de este pago",formatMXN(amount),true]];
  }
+ if(order.physical_note)r.fields.splice(1,0,["Nota física",String(order.physical_note)]);
  return r;
 }
 export function modelText(r){return ["MOOREPRINT · PRUEBAS",r.title+" (sin validez fiscal)",...r.fields.map(([label,value])=>label+": "+value),...r.amounts.map(([label,value])=>label+": "+value),"¡Gracias por confiar en nosotros!","WhatsApp: "+r.contact,r.disclaimer].join("\n");}

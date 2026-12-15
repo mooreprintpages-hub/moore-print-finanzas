@@ -6,10 +6,10 @@ export function cacheRecord(kind,row,downloaded=new Date().toISOString()){
  if(!Number.isFinite(Date.parse(downloaded)))throw Error("Fecha inválida.");
  if(kind==="clients")return {id,kind,downloaded,name:text(row.name,100),phone:text(row.phone,30)};
  const total=Number(row.total_cents),balance=Number(row.balance_cents);if(!Number.isSafeInteger(total)||!Number.isSafeInteger(balance)||total<0||balance<0||balance>total)throw Error("Importes inválidos.");
- return {id,kind,downloaded,folio:text(row.folio,100),client:text(row.client_name,100),description:text(row.description??row.product_id,500),due:text(row.due_date,10),stage:text(row.stage,30),total,balance,blocked:Boolean(row.blocked_reason),updatedAt:text(row.updated_at,80)};
+ return {id,kind,downloaded,folio:text(row.folio,100),physicalNote:text(row.physical_note,40),client:text(row.client_name,100),description:text(row.description??row.product_id,500),due:text(row.due_date,10),stage:text(row.stage,30),total,balance,blocked:Boolean(row.blocked_reason),updatedAt:text(row.updated_at,80)};
 }
 export function cacheKey(kind,id){if(!["clients","orders"].includes(kind)||!uuid.test(id))throw Error("Registro inválido.");return kind+":"+id;}
-export function cacheMatches(row,query){const normal=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es-MX");return normal([row.name,row.phone,row.client,row.folio,row.description].filter(Boolean).join(" ")).includes(normal(query).trim());}
+export function cacheMatches(row,query){const normal=x=>String(x??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es-MX");return normal([row.name,row.phone,row.client,row.folio,row.physicalNote,row.description].filter(Boolean).join(" ")).includes(normal(query).trim());}
 export async function searchCache(read,decode,query,cursor=null,size=50,predicate=()=>true){
  if(!Number.isInteger(size)||size<1||size>50)throw Error("Página inválida.");
  const found=[];let after=cursor;

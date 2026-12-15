@@ -49,7 +49,7 @@ try{
  if(p.endsWith("/mp2_memberships"))return reply([{role:"owner"}]);
  if(p.endsWith("/mp2_dashboard_summary"))return reply([{balance_cents:"0",active:0,design:0,approved:0,production:0,ready:0,blocked:0,due_today:0,overdue:0}]);
  if(p.endsWith("/mp2_clients")||p.endsWith("/mp2_order_summary"))return reply([]);
- if(p.endsWith("/mp2_new_internal_order")){const body=JSON.parse(init.body),seen=JSON.parse(sessionStorage.getItem("qa-commits")||"{}");if(!seen[body.p_key]){seen[body.p_key]=body;sessionStorage.setItem("qa-commits",JSON.stringify(seen));throw new TypeError("Simulated lost confirmation after commit");}if(JSON.stringify(seen[body.p_key])!==JSON.stringify(body))throw Error("Changed replay");return reply([{order_id:"00000000-0000-4000-8000-000000000003",folio:"MP-QA"}]);}
+ if((p.endsWith("/mp2_new_internal_order")||p.endsWith("/mp2_new_internal_order_with_note"))){const body=JSON.parse(init.body),seen=JSON.parse(sessionStorage.getItem("qa-commits")||"{}");if(!seen[body.p_key]){seen[body.p_key]=body;sessionStorage.setItem("qa-commits",JSON.stringify(seen));throw new TypeError("Simulated lost confirmation after commit");}if(JSON.stringify(seen[body.p_key])!==JSON.stringify(body))throw Error("Changed replay");return reply([{order_id:"00000000-0000-4000-8000-000000000003",folio:"MP-QA"}]);}
  throw Error("Unexpected mock request "+p);};
  };
  await send("Page.addScriptToEvaluateOnNewDocument",{source:"("+mock.toString()+")()"});
@@ -61,9 +61,9 @@ try{
  await click("offline-entry");await wait(visible("offline-unlock"),"vault activation");
  await submit("offline-unlock",{password,confirm:password});await wait(visible("offline-content")+"&&!document.getElementById('offline-unlock-button').disabled","vault unlocked");
  await evalJS("sessionStorage.setItem('qa-offline','1')");
- await submit("offline-order",{clientName:"Cliente QA ficticio",phone:"",notes:"Dos tazas QA",total:"450",advance:"100",method:"cash",due:"2027-01-15"});
+ await submit("offline-order",{clientName:"Cliente QA ficticio",phone:"",notes:"Dos tazas QA",physicalNote:"00125",total:"450",advance:"100",method:"cash",due:"2027-01-15"});
  await wait("document.getElementById('offline-count').textContent.startsWith('1 ')&&!document.querySelector('#offline-order button').disabled","offline order persisted");
- assert.match(await evalJS("document.getElementById('offline-list').innerText"),/Anticipo recibido sin confirmar/);
+ assert.match(await evalJS("document.getElementById('offline-list').innerText"),/Anticipo recibido sin confirmar/);assert.match(await evalJS("document.getElementById('offline-list').innerText"),/Nota física: 00125/);
  await send("Page.reload");await wait(visible("offline-entry")+"&&"+visible("login"),"reopen with disconnected API");
  await click("offline-entry");await wait(visible("offline-unlock"),"vault after reload");
  await submit("offline-unlock",{password:"incorrecta local 123"});await wait("document.getElementById('offline-status').textContent.includes('incorrecta')&&!document.getElementById('offline-unlock-button').disabled","wrong password rejected");

@@ -61,7 +61,7 @@ export function setTariff(bid,product,variant,rate){return call("/rest/v1/rpc/mp
 
 
 
-export async function newInternalOrder(body){const rows=await call("/rest/v1/rpc/mp2_new_internal_order",{method:"POST",body});if(!Array.isArray(rows)||rows.length!==1||!rows[0].folio)throw Error("No se confirmó el pedido.");return rows[0];}
+export async function newInternalOrder(body){const rows=await call(body.p_physical_note?"/rest/v1/rpc/mp2_new_internal_order_with_note":"/rest/v1/rpc/mp2_new_internal_order",{method:"POST",body});if(!Array.isArray(rows)||rows.length!==1||!rows[0].folio)throw Error("No se confirmó el pedido.");return rows[0];}
 
 export async function dashboardSummary(id,today){const rows=await call("/rest/v1/rpc/mp2_dashboard_summary",{method:"POST",body:{p_business:id,p_today:today}});return validateDashboard(rows[0]);}
 export function orderPage(id,filter,today,query="",cursor=null){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*";return nextOrderPage(suffix=>call(base+suffix),filter,today,query,cursor);}

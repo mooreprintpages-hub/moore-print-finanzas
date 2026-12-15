@@ -9,7 +9,7 @@ export function orderPageQuery(filter,today,query,phase,cursor){
  if(filter==="blocked")parts.push("&blocked_reason=not.is.null");
  if(filter==="today")parts.push("&due_date=eq."+today);
  if(filter==="overdue")parts.push("&due_date=lt."+today);
- return parts.join("")+"&order="+(open?"due_date.asc,request_id.asc":"created_at.desc,request_id.desc")+"&limit="+(pageSize+1)+combineFilters(searchFilter(["folio","client_name","client_phone","description","product_id"],query),cursor?(open?dueCursor(cursor):historyCursor(cursor)):"");
+ return parts.join("")+"&order="+(open?"due_date.asc,request_id.asc":"created_at.desc,request_id.desc")+"&limit="+(pageSize+1)+combineFilters(searchFilter(["folio","client_name","client_phone","physical_note","description","product_id"],query),cursor?(open?dueCursor(cursor):historyCursor(cursor)):"");
 }
 export async function nextOrderPage(read,filter,today,query="",cursor=null){
  const mixed=filter===""||filter==="unpaid";let phase=cursor?.phase??(filter==="delivered"?"delivered":"open");let after=cursor?.after??null;

@@ -1,0 +1,1 @@
+export function physicalNote(value){const note=String(value??"").trim();if(note.length>40||/[\u0000-\u001f\u007f-\u009f]/.test(note))throw Error("Número de nota física inválido (máximo 40 caracteres).");return note||null;}

@@ -1,4 +1,5 @@
 import {parseMoney} from "./orders.js";
+import {physicalNote} from "./physical-note.js";
 export function internalOrderPayload(quote,fields,role){
  if(!quote||!quote.payload||!quote.quote)throw Error("Calcula el precio primero.");
  const client=String(fields.client??""),name=String(fields.clientName??"").trim(),phone=String(fields.phone??"").trim();
@@ -10,7 +11,8 @@ export function internalOrderPayload(quote,fields,role){
  if(advance>total)throw Error("El anticipo supera el precio.");
  const method=advance?String(fields.method):null;
  if(advance&&!["cash","transfer","card","other"].includes(method))throw Error("Selecciona el método de pago.");
- return {...quote.payload,p_notes:String(fields.notes??"").trim(),p_expected_tariff:quote.quote.tariff_id,p_total:total,p_client:client||null,p_client_name:client?null:name,p_phone:client?null:phone||null,p_due:due,p_advance:advance,p_method:method};
+ const note=physicalNote(fields.physicalNote);if(note&&role!=="owner")throw Error("Solo el propietario registra nota física.");
+ return {...quote.payload,...(note?{p_physical_note:note}:{}),p_notes:String(fields.notes??"").trim(),p_expected_tariff:quote.quote.tariff_id,p_total:total,p_client:client||null,p_client_name:client?null:name,p_phone:client?null:phone||null,p_due:due,p_advance:advance,p_method:method};
 }
 
 export function quickOrderQuote(business,fields,role,calculated=null){
