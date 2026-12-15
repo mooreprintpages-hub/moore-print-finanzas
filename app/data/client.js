@@ -1,4 +1,5 @@
-import {collectWorkPages,mergeWorkPages} from "../domain/work-queue.js";
+import {collectWorkPages} from "../domain/work-queue.js";
+import {searchFilter,readPage,pageSize,historyCursor} from "../domain/paging.js";
 // Test project only. Publishable key is supplied at build/runtime; never use a secret.
 const origin="https://lpbtxosivhhdunyaqosl.supabase.co";
 let key,session=null;
@@ -40,9 +41,10 @@ export async function membership(id){const rows=await call("/rest/v1/mp2_members
 
 
 
-export async function clients(id){const base="/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(id)+"&select=id,name,phone&order=id.asc";const rows=await collectWorkPages((cursor,limit)=>call(base+"&limit="+limit+(cursor?"&id=gt."+encodeURIComponent(cursor):"")),200,"id");return rows.sort((a,b)=>a.name.localeCompare(b.name,"es-MX")||a.id.localeCompare(b.id));}
+export async function clientPage(id,query="",cursor=null){const base="/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(id)+"&select=id,name,phone&order=id.asc&limit="+(pageSize+1);return readPage(await call(base+searchFilter(["name","phone"],query)+(cursor?"&id=gt."+encodeURIComponent(cursor):"")));}
+export async function clientById(bid,id){const rows=await call("/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(bid)+"&id=eq."+encodeURIComponent(id)+"&select=id,name,phone");return rows[0]??null;}
 export async function createClient(id,name,phone){const rows=await call("/rest/v1/mp2_clients",{method:"POST",body:{business_id:id,name,phone:phone||null},prefer:"return=representation"});return rows[0];}
-export function orderSummaries(id){return call("/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*&order=created_at.desc&limit=100");}
+export async function orderSummaries(id){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=request_id,folio,client_name&order=request_id.asc";return collectWorkPages((cursor,limit)=>call(base+"&limit="+limit+(cursor?"&request_id=gt."+encodeURIComponent(cursor):"")));}
 
 export function recordPayment(orderId,key,amount,method){return call("/rest/v1/rpc/mp2_record_payment",{method:"POST",body:{p_order:orderId,p_key:key,p_amount:amount,p_method:method}});}
 export async function advanceOrder(id,stage,next,updatedAt){const rows=await call("/rest/v1/mp2_orders?request_id=eq."+encodeURIComponent(id)+"&stage=eq."+encodeURIComponent(stage)+(updatedAt?"&updated_at=eq."+encodeURIComponent(updatedAt):""),{method:"PATCH",body:{stage:next},prefer:"return=representation"});if(rows.length!==1)throw Error("El pedido cambió; actualiza la bandeja.");return rows[0];}
@@ -59,7 +61,8 @@ export function setTariff(bid,product,variant,rate){return call("/rest/v1/rpc/mp
 
 export async function newInternalOrder(body){const rows=await call("/rest/v1/rpc/mp2_new_internal_order",{method:"POST",body});if(!Array.isArray(rows)||rows.length!==1||!rows[0].folio)throw Error("No se confirmó el pedido.");return rows[0];}
 
-export async function workQueue(id){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*";const [open,history]=await Promise.all([collectWorkPages((cursor,limit)=>call(base+"&or=(stage.neq.delivered,balance_cents.gt.0)&order=request_id.asc&limit="+limit+(cursor?"&request_id=gt."+encodeURIComponent(cursor):""))),call(base+"&stage=eq.delivered&balance_cents=eq.0&order=created_at.desc,request_id.desc&limit=100")]);return mergeWorkPages(open,history);}
+export async function workQueue(id){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*&or=(stage.neq.delivered,balance_cents.gt.0)&order=request_id.asc";return collectWorkPages((cursor,limit)=>call(base+"&limit="+limit+(cursor?"&request_id=gt."+encodeURIComponent(cursor):"")));}
+export async function archivedOrderPage(id,query="",cursor=null){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&stage=eq.delivered&balance_cents=eq.0&select=*&order=created_at.desc,request_id.desc&limit="+(pageSize+1);const search=searchFilter(["folio","client_name","client_phone","description","product_id"],query);const seek=cursor?historyCursor(cursor):"";return readPage(await call(base+search+seek));}
 
 export async function updateWork(order,changes){const rows=await call("/rest/v1/mp2_orders?request_id=eq."+encodeURIComponent(order.request_id)+"&updated_at=eq."+encodeURIComponent(order.updated_at),{method:"PATCH",body:changes,prefer:"return=representation"});if(rows.length!==1)throw Error("El pedido cambió en otro dispositivo. Actualiza antes de guardar.");return rows[0];}
 export function orderHistory(id){return call("/rest/v1/mp2_order_events?order_id=eq."+encodeURIComponent(id)+"&select=id,action,before_state,after_state,created_at&order=id.desc&limit=50");}
