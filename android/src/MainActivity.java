@@ -20,11 +20,11 @@ import java.util.Map;
 
 public final class MainActivity extends Activity {
  private static final String LOCAL="appassets.androidplatform.net";
- private static final String TEST="lpbtxosivhhdunyaqosl.supabase.co";
+ private static final String API=BuildEnvironment.API_HOST;
  private WebView web;
  private ReceiptShare receiptShare;private BackupFiles backupFiles;
  private boolean local(Uri u){return "https".equals(u.getScheme())&&LOCAL.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;}
- private boolean api(Uri u){return "https".equals(u.getScheme())&&TEST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;}
+ private boolean api(Uri u){return "https".equals(u.getScheme())&&API.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;}
  private boolean allowedPath(String path){
   if(path==null||!path.matches("/[a-zA-Z0-9_./-]*")||path.contains("..")||path.contains("//"))return false;
   if(path.startsWith("/shared/")||path.startsWith("/data/")||path.startsWith("/domain/")||path.startsWith("/config/"))return true;
@@ -40,12 +40,12 @@ public final class MainActivity extends Activity {
   if(mime==null)return reject(403,"Forbidden");
   try{InputStream stream=getAssets().open("www"+path);Map<String,String> headers=new HashMap<>();
    headers.put("Cache-Control","no-store");headers.put("X-Content-Type-Options","nosniff");
-   headers.put("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://"+TEST+"; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'");
+   headers.put("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://"+API+"; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'");
    return new WebResourceResponse(mime,"UTF-8",200,"OK",headers,stream);
   }catch(IOException ex){return reject(404,"Not Found");}
  }
- @Override public void onCreate(Bundle state){super.onCreate(state);web=new WebView(this);setContentView(web);receiptShare=new ReceiptShare(this);backupFiles=new BackupFiles(this);
-  web.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return android.os.Build.VERSION.SDK_INT>=30?WindowInsets.CONSUMED:insets.consumeSystemWindowInsets();});
+ @Override public void onCreate(Bundle state){super.onCreate(state);web=new WebView(this);android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.setBackgroundColor(android.graphics.Color.rgb(21,21,21));root.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));if(android.os.Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);getWindow().setStatusBarColor(android.graphics.Color.rgb(21,21,21));getWindow().setNavigationBarColor(android.graphics.Color.rgb(21,21,21));getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);setContentView(root);receiptShare=new ReceiptShare(this);backupFiles=new BackupFiles(this);
+  if(android.os.Build.VERSION.SDK_INT>=30){root.setOnApplyWindowInsetsListener((view,insets)->{android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());view.setPadding(safe.left,safe.top,safe.right,safe.bottom);return WindowInsets.CONSUMED;});root.requestApplyInsets();}
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);s.setSaveFormData(false);s.setSafeBrowsingEnabled(true);s.setCacheMode(WebSettings.LOAD_NO_CACHE);
   WebView.setWebContentsDebuggingEnabled(false);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient());

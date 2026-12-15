@@ -6,23 +6,30 @@ configure_signing
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 TOOLS="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-VERSION="0.1.0-test.26"
-CODE=26
+VERSION="0.1.0-test.27"
+CODE=27
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/classes" "$WORK/dex"
 # Never mix earlier packages or signature reports with this build.
 rm -f dist/mooreprint-negocio-*.apk dist/SHA256SUMS.txt dist/signing-info.txt dist/admin-manifest.txt
-node --input-type=module -e 'import fs from "node:fs";const c=JSON.parse(fs.readFileSync("android/test-runtime.json"));if(c.url!=="https://lpbtxosivhhdunyaqosl.supabase.co"||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.key))throw Error("Invalid test config");'
-javac --release 8 -classpath "$JAR" -d "$WORK/classes" android/src/*.java
-find "$WORK/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$JAR" --min-api 26 --output "$WORK/dex"
-prepare_signing
 variant=admin
 folder="$WORK/admin"
 mkdir -p "$folder/assets/www"
 cp -R app/. "$folder/assets/www/"
-cp android/test-runtime.json "$folder/assets/www/config/runtime.json"
 rm -rf "$folder/assets/www/index.html"
+mode=test
+runtime=android/test-runtime.json
+if [[ "$SIGNING_MODE" == official ]]; then
+  mode=official
+  VERSION=1.0.0
+  CODE=10000
+  runtime="${MP_OFFICIAL_RUNTIME_FILE:?Official runtime file required}"
+fi
+node scripts/prepare-android-environment.mjs "$folder/assets/www" "$WORK/generated" "$mode" "$VERSION" "$runtime"
+javac --release 8 -classpath "$JAR" -d "$WORK/classes" android/src/*.java "$WORK/generated/BuildEnvironment.java"
+find "$WORK/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$JAR" --min-api 26 --output "$WORK/dex"
+prepare_signing
 pkg="$TEST_PACKAGE"
 label="$TEST_LABEL"
 cat > "$folder/AndroidManifest.xml" <<XML
@@ -39,13 +46,13 @@ XML
   zip -q -j "$folder/unsigned.apk" "$WORK/dex/classes.dex"
   "$TOOLS/zipalign" -f 4 "$folder/unsigned.apk" "$folder/aligned.apk"
   out="dist/mooreprint-negocio-$VERSION-$SIGNING_MODE.apk"
-  "$TOOLS/apksigner" sign --ks "$SIGNING_KEYSTORE" --ks-key-alias mp-test --ks-pass env:MP_SIGN_PASSWORD --key-pass env:MP_SIGN_PASSWORD --out "$out" "$folder/aligned.apk"
+  "$TOOLS/apksigner" sign --ks "$SIGNING_KEYSTORE" --ks-key-alias "$SIGNING_ALIAS" --ks-pass env:MP_SIGN_PASSWORD --key-pass env:MP_SIGN_PASSWORD --out "$out" "$folder/aligned.apk"
   unset MP_SIGN_PASSWORD
   verify_signing "$out"
   "$TOOLS/zipalign" -c 4 "$out"
   "$TOOLS/aapt" dump badging "$out" > "dist/$variant-manifest.txt"
   grep -F "name='$pkg'" "dist/$variant-manifest.txt"
   grep -F "versionName='$VERSION'" "dist/$variant-manifest.txt"
-  unzip -p "$out" assets/www/config/runtime.json | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;const x=JSON.parse(s);if(x.url!=="https://lpbtxosivhhdunyaqosl.supabase.co"||!x.key.startsWith("sb_publishable_"))process.exit(1)'
+  unzip -p "$out" assets/www/config/runtime.json | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;const x=JSON.parse(s);if(x.url!==process.argv[1]||!x.key.startsWith("sb_publishable_"))process.exit(1)' "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).url' "$runtime")"
   ! unzip -Z1 "$out" | grep -Eq '^assets/www/(public|solicitudes)/'
 (cd dist && sha256sum *.apk > SHA256SUMS.txt)

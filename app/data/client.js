@@ -1,21 +1,21 @@
 import {collectWorkPages} from "../domain/work-queue.js";
 import {searchFilter,readPage,pageSize} from "../domain/paging.js";
 import {nextOrderPage,validateDashboard} from "../domain/order-pages.js";
-// Test project only. Publishable key is supplied at build/runtime; never use a secret.
-const origin="https://lpbtxosivhhdunyaqosl.supabase.co";
+import {environment} from "../config/environment.js";
+const origin=environment.apiOrigin;
 let key,session=null;
-const storageKey=()=>"mp2-admin-session";
+const storageKey=()=>environment.name==="test"?"mp2-admin-session":"mp2-admin-session-official";
 function clearSession(){session=null;try{sessionStorage.removeItem(storageKey());}catch{}}
 function saveSession(){try{sessionStorage.setItem(storageKey(),JSON.stringify(session));}catch{}}
 export async function initialize(){
  const response=await fetch(new URL("../config/runtime.json",import.meta.url),{cache:"no-store"});
- if(!response.ok)throw Error("Entorno de pruebas sin configurar.");
+ if(!response.ok)throw Error("Entorno sin configurar.");
  const config=await response.json();
- if(config.url!==origin||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Configuración de pruebas inválida.");
+ if(config.url!==origin||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Configuración de entorno inválida.");
  key=config.key;
 }
 async function call(path,{method="GET",body,prefer}={}){
- if(!key)throw Error("Entorno de pruebas sin configurar.");
+ if(!key)throw Error("Entorno sin configurar.");
  if(session&&Date.now()>=session.expires){clearSession();throw Error("Sesión vencida. Inicia sesión de nuevo.");}
  const headers={apikey:key,Accept:"application/json"};
  if(session)headers.Authorization="Bearer "+session.access;

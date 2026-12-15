@@ -2,6 +2,7 @@
 # Source from build-test.sh. Stable mode must never fall back to a disposable key.
 configure_signing() {
   SIGNING_MODE="${MP_SIGNING_MODE:-temporary}"
+  SIGNING_ALIAS=mp-test
   case "$SIGNING_MODE" in
     temporary)
       TEST_PACKAGE="mx.mooreprint.admin.pruebas"
@@ -15,13 +16,26 @@ configure_signing() {
         return 1
       fi
       ;;
+    official)
+      TEST_PACKAGE="mx.mooreprint.negocio"
+      TEST_LABEL="Moore Print Negocio"
+      SIGNING_ALIAS=mp-official
+      if [[ "${MP_OFFICIAL_APPROVED:-}" != yes || -z "${MP_OFFICIAL_KEYSTORE_BASE64:-}" || -z "${MP_OFFICIAL_KEYSTORE_PASSWORD:-}" || ! "${MP_OFFICIAL_CERT_SHA256:-}" =~ ^[a-fA-F0-9]{64}$ ]]; then
+        echo "Official build blocked: approval and dedicated signing key required." >&2; return 1
+      fi
+      ;;
     *) echo "Invalid signing mode." >&2; return 1 ;;
   esac
 }
 prepare_signing() {
   umask 077
   SIGNING_KEYSTORE="$WORK/test-signing.p12"
-  if [[ "$SIGNING_MODE" == stable ]]; then
+  if [[ "$SIGNING_MODE" == official ]]; then
+    printf '%s' "$MP_OFFICIAL_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE"
+    unset MP_OFFICIAL_KEYSTORE_BASE64
+    export MP_SIGN_PASSWORD="$MP_OFFICIAL_KEYSTORE_PASSWORD"
+    unset MP_OFFICIAL_KEYSTORE_PASSWORD
+  elif [[ "$SIGNING_MODE" == stable ]]; then
     printf '%s' "$MP_TEST_KEYSTORE_BASE64" | base64 --decode > "$SIGNING_KEYSTORE"
     unset MP_TEST_KEYSTORE_BASE64
     export MP_SIGN_PASSWORD="$MP_TEST_KEYSTORE_PASSWORD"
@@ -40,6 +54,9 @@ verify_signing() {
   if [[ "$SIGNING_MODE" == stable && "${fingerprint,,}" != "${MP_TEST_CERT_SHA256,,}" ]]; then
     echo "Certificate fingerprint mismatch. Refusing to publish artifact." >&2
     return 1
+  fi
+  if [[ "$SIGNING_MODE" == official && "${fingerprint,,}" != "${MP_OFFICIAL_CERT_SHA256,,}" ]]; then
+    echo "Official certificate fingerprint mismatch." >&2; return 1
   fi
   printf 'mode=%s\npackage=%s\ncertificate_sha256=%s\n' "$SIGNING_MODE" "$TEST_PACKAGE" "$fingerprint" > dist/signing-info.txt
 }
