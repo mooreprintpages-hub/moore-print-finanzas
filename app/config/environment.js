@@ -1,1 +1,1 @@
-export const environment=Object.freeze({name:"test",version:"0.1.0-test.20",networkEnabled:true,ordersEnabled:true,adminEnabled:true}); // Test project only; connected screens require valid runtime and authorization.
+export const environment=Object.freeze({name:"test",version:"0.1.0-test.21",networkEnabled:true,ordersEnabled:true,adminEnabled:true}); // Test project only; connected screens require valid runtime and authorization.
