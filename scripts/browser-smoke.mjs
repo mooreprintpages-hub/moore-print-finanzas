@@ -47,6 +47,10 @@ try{
  if(p==="/auth/v1/logout")return reply({});
  if(p.endsWith("/mp2_businesses"))return reply([{id:business}]);
  if(p.endsWith("/mp2_memberships"))return reply([{role:"owner"}]);
+ const period={orders:10000,received:6000,bought:1000,direct_paid:200,personal:100,equipment:0,fixed:0,variable:0,sales:10000,costs:4000,missing:0,waste:0,products:[]};
+ if(p.endsWith("/mp2_period"))return reply(period);
+ if(p.endsWith("/mp2_brief"))return reply({today:period,payable:0,due_soon:0,low:0});
+ if(p.endsWith("/mp2_current_offers"))return reply([{id:1,product:"taza",supplier_name:"Proveedor QA",basis:"piece",rate_cents:7000,minimum_milli:0,available:true,lead_days:2,quality:5,reliability:95,freight_cents:0,transit_cents:0,waste:0,created_at:"2026-12-15T17:00:00Z"}]);
  if(p.endsWith("/mp2_dashboard_summary"))return reply([{balance_cents:"0",active:0,design:0,approved:0,production:0,ready:0,blocked:0,due_today:0,overdue:0}]);
  if(p.endsWith("/mp2_clients")||p.endsWith("/mp2_order_summary"))return reply([]);
  if((p.endsWith("/mp2_new_internal_order")||p.endsWith("/mp2_new_internal_order_with_note"))){const body=JSON.parse(init.body),seen=JSON.parse(sessionStorage.getItem("qa-commits")||"{}");if(!seen[body.p_key]){seen[body.p_key]=body;sessionStorage.setItem("qa-commits",JSON.stringify(seen));throw new TypeError("Simulated lost confirmation after commit");}if(JSON.stringify(seen[body.p_key])!==JSON.stringify(body))throw Error("Changed replay");return reply([{order_id:"00000000-0000-4000-8000-000000000003",folio:"MP-QA"}]);}
@@ -84,6 +88,22 @@ try{
  await evalJS("document.querySelector('#offline-list article > button').click()");
  await wait("document.getElementById('offline-count').textContent.startsWith('0 ')&&document.getElementById('offline-status').textContent.includes('MP-QA')","same key synced");
  assert.equal(await evalJS("Object.keys(JSON.parse(sessionStorage.getItem('qa-commits'))).length"),1);
+ await send("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+ await send("Page.navigate",{url:origin+"/admin/costos/"});
+ await wait("document.querySelector('#current article')","owner offers");
+ await submit("scenario",{product:"taza",qty:"2",manual:"100",labor:"0",extra:"0",overhead:"0",travel:"0"});
+ await wait("document.querySelector('#result .price-heading')","cost comparison");
+ assert.match(await evalJS("document.querySelector('#result').innerText"),/Pierdes/);
+ assert.equal(await evalJS("document.documentElement.scrollWidth<=innerWidth"),true,"quote fits on mobile");
+ await evalJS("document.querySelector('#result button.primary').click()");
+ await wait("document.querySelector('#new-order')?.elements.total.value==='200.00'","approved price in draft");
+ assert.equal(await evalJS("document.querySelector('#new-order').elements.advance.value"),"0");
+ await send("Page.navigate",{url:origin+"/admin/finanzas/"});
+ await wait("document.querySelector('#report .price-heading')","period report");
+ assert.match(await evalJS("document.querySelector('#report').innerText"),/47\.00/);
+ assert.equal(await evalJS("document.documentElement.scrollWidth<=innerWidth"),true,"finance fits on mobile");
+ await click("logout");await wait(visible("login"),"logout");
+ assert.equal(await evalJS("document.getElementById('report').textContent"),"");
  assert.deepEqual(errors,[],"uncaught browser errors");
- console.log("Browser smoke passed: login, vault, disconnected capture, reload, wrong password, receipt, re-login, ambiguous commit, idempotent retry.");
+ console.log("Browser smoke passed: login, vault, disconnected capture, reload, wrong password, receipt, re-login, ambiguous commit, idempotent retry, mobile estimate, authorized draft, finance, logout.");
 }finally{if(ws)ws.close();if(chrome){chrome.kill();await Promise.race([new Promise(r=>chrome.once("exit",r)),delay(2000)]);}server.closeAllConnections();await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{});}

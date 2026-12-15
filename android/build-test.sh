@@ -6,8 +6,8 @@ configure_signing
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 TOOLS="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-VERSION="0.1.0-test.27"
-CODE=27
+VERSION="0.1.0-test.28"
+CODE=28
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/classes" "$WORK/dex"
@@ -30,6 +30,11 @@ node scripts/prepare-android-environment.mjs "$folder/assets/www" "$WORK/generat
 javac --release 8 -classpath "$JAR" -d "$WORK/classes" android/src/*.java "$WORK/generated/BuildEnvironment.java"
 find "$WORK/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$JAR" --min-api 26 --output "$WORK/dex"
 prepare_signing
+if [[ "$SIGNING_MODE" == temporary ]]; then
+  # Each disposable key needs an independent package. Never force removal of a prior offline vault.
+  TEST_PACKAGE="$TEST_PACKAGE.v$CODE"
+  TEST_LABEL="Moore Print PRUEBAS $CODE"
+fi
 pkg="$TEST_PACKAGE"
 label="$TEST_LABEL"
 cat > "$folder/AndroidManifest.xml" <<XML
@@ -52,7 +57,12 @@ XML
   "$TOOLS/zipalign" -c 4 "$out"
   "$TOOLS/aapt" dump badging "$out" > "dist/$variant-manifest.txt"
   grep -F "name='$pkg'" "dist/$variant-manifest.txt"
+  grep -F "versionCode='$CODE'" "dist/$variant-manifest.txt"
   grep -F "versionName='$VERSION'" "dist/$variant-manifest.txt"
   unzip -p "$out" assets/www/config/runtime.json | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;const x=JSON.parse(s);if(x.url!==process.argv[1]||!x.key.startsWith("sb_publishable_"))process.exit(1)' "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).url' "$runtime")"
-  ! unzip -Z1 "$out" | grep -Eq '^assets/www/(public|solicitudes)/'
+  unzip -Z1 "$out" > "$WORK/entries"
+  if grep -Eq '^assets/www/(public|solicitudes)/' "$WORK/entries"; then exit 1; fi
+  for page in admin/index.html admin/finanzas/index.html admin/costos/index.html; do
+    grep -Fx "assets/www/$page" "$WORK/entries"
+  done
 (cd dist && sha256sum *.apk > SHA256SUMS.txt)

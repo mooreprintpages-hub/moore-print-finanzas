@@ -23,6 +23,8 @@ jobs:
       - run: npm test
       - name: Browser smoke (real IndexedDB and WebCrypto, simulated API)
         run: npm run test:browser
+      - name: Prepare test web without deployment
+        run: npm run web:test
       - name: Ensure Android SDK
         run: bash android/setup-sdk.sh
       - name: Build and verify internal test APK (temporary)
@@ -40,7 +42,7 @@ jobs:
         run: bash android/build-test.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mooreprint-negocio-test-27-${{ github.event_name == 'workflow_dispatch' && inputs.signing == 'stable' && 'stable' || 'temporary' }}
+          name: mooreprint-negocio-test-28-${{ github.event_name == 'workflow_dispatch' && inputs.signing == 'stable' && 'stable' || 'temporary' }}
           path: dist/
           if-no-files-found: error
           retention-days: 7

@@ -1,6 +1,6 @@
 {
   "name": "moore-print",
-  "version": "0.1.0-test.27",
+  "version": "0.1.0-test.28",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +8,8 @@
     "check": "node scripts/check.mjs",
     "dev": "node scripts/serve.mjs",
     "android:test": "bash android/build-test.sh",
-    "test:browser": "node scripts/browser-smoke.mjs"
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "web:test": "node scripts/build-test-web.mjs"
   },
   "engines": {
     "node": ">=22"

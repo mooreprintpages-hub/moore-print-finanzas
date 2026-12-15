@@ -6,3 +6,12 @@ export function makeDraft(fields,calculated=null,pending=null){return {version:1
 export function readDraft(storage,key){const raw=storage.getItem(key);if(!raw)return null;const value=JSON.parse(raw);if(value.version!==1||!value.fields)throw Error("Borrador inválido.");return makeDraft(value.fields,value.calculated??null,value.pending??null);}
 export function writeDraft(storage,key,draft){if(!hasDraft(draft.fields)&&!draft.pending){storage.removeItem(key);return false;}storage.setItem(key,JSON.stringify(draft));return true;}
 export function clientMatches(rows,search,selected){const normal=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es-MX");const query=normal(String(search??"").trim());return rows.filter(c=>c.id===selected||normal(c.name+" "+(c.phone??"")).includes(query));}
+
+export function repeatOrder(order){
+  if (!order.client_id) throw Error("Falta el cliente del pedido.");
+  const details=order.description||order.product_id;
+  const measures=[order.width_mm,order.height_mm].filter(Boolean);
+  const spec=order.product_id==="libre"?"":[order.quantity+" pzas.",order.product_id,order.variant_id,
+    measures.length?measures.join(" × ")+" mm":""].filter(Boolean).join(" · ")+" — ";
+  return cleanDraft({client:order.client_id,notes:spec+details,advance:"0",method:"cash"});
+}

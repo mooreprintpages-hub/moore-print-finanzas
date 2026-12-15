@@ -10,3 +10,44 @@
 .order-shortcuts{display:grid;grid-template-columns:2fr 1fr;gap:8px}.order-shortcuts a{min-height:52px}.agenda-list{display:grid;gap:18px}.agenda-group{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.agenda-group .section-head{margin-bottom:6px}.agenda-order{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--paper);color:var(--ink);padding:12px 0;min-height:58px}.agenda-order:last-child{border-bottom:0}.agenda-order>span:first-child{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}.agenda-order>span:last-child{white-space:nowrap;font-size:12px}.agenda-order .due-label.late{color:#b42318}body.dark .agenda-order .due-label.late{color:#ff9b94}.work-order textarea[readonly]{font-size:13px;line-height:1.5}
 
 .receipt-preview{width:100%;height:auto;display:block;border-radius:12px;background:#080808;margin:10px 0}.receipt-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.receipt-actions .primary{grid-column:1/-1;grid-row:1}.receipt-actions button{font-size:13px;padding:10px 7px}
+
+/* Shared business tools */
+.wordmark{display:block;width:min(175px,48vw);height:auto}
+#workspace,.shell>*,.field-grid>*,.line-row>*,.switcher>a{min-width:0}
+.daily{padding:14px 16px;border-radius:14px;background:var(--paper);border-inline-start:5px solid var(--yellow)}
+.daily p{margin:4px 0 8px}
+.priority-link{background:none;border:none;display:block;padding:0;color:var(--ink);text-align:start;font-size:18px;font-weight:750;min-height:44px}
+.daily details{margin-bottom:0}
+.switcher{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:12px 0 16px}
+.switcher a{color:var(--muted);padding:12px 10px;text-decoration:none;font-size:14px;font-weight:650}
+.switcher a[aria-current=page]{border-bottom:3px solid var(--yellow);color:var(--ink)}
+.field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:0 12px;align-items:end}
+.ledger>article{padding:12px 0;border-bottom:1px solid var(--line)}
+.ledger>article p{margin:6px 0}
+.ledger button{margin:4px 6px 4px 0}
+.line-row{font-size:14px;overflow-wrap:anywhere}
+.line-row strong{text-align:end;font-variant-numeric:tabular-nums}
+.price-heading{display:grid;gap:5px;border-radius:14px;background:#171717;color:#fff;padding:18px}
+.price-heading strong{font-size:32px;line-height:1.15;letter-spacing:-1px}
+.price-heading .eyebrow{color:var(--yellow)}
+.price-table .line-row:nth-child(4){font-weight:750;border-left:4px solid var(--yellow);padding-left:8px}
+#scenario .optional,#offer .optional{margin:12px 0}
+#result details,.ledger details{padding:12px 0}
+#result summary,.ledger summary,.daily summary{cursor:pointer;min-height:44px;line-height:1.5;padding:10px 0;font-weight:650}
+#workspace>details.panel{margin:12px 0}
+#workspace>details>form{margin:12px 0}
+@media(min-width:760px){
+  #workspace [data-screen=calcular]{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;align-items:start}
+  #scenario{grid-row:1/5;grid-column:1}
+  #workspace [data-screen=calcular]>:not(form){grid-column:2}
+  #offer,#new-vendor{max-width:680px}
+}
+@media(max-width:420px){
+  .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .field-grid label,.line-row{font-size:13px}
+  .field-grid input,.field-grid select{padding:10px 7px}
+  .switcher a{font-size:13px;padding:12px 7px}
+}
+.comparison{display:grid;grid-template-columns:1.2fr repeat(2,minmax(0,1fr));font-size:clamp(12px,2.8vw,15px);font-variant-numeric:tabular-nums}
+.comparison>*{padding:9px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.comparison>:not(:nth-child(3n+1)){text-align:right}
