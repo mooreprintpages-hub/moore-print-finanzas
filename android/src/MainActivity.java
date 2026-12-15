@@ -22,6 +22,7 @@ public final class MainActivity extends Activity {
  private static final String LOCAL="appassets.androidplatform.net";
  private static final String TEST="lpbtxosivhhdunyaqosl.supabase.co";
  private WebView web;
+ private ReceiptShare receiptShare;
  private boolean local(Uri u){return "https".equals(u.getScheme())&&LOCAL.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;}
  private boolean api(Uri u){return "https".equals(u.getScheme())&&TEST.equals(u.getHost())&&u.getPort()==-1&&u.getUserInfo()==null;}
  private boolean allowedPath(String path){
@@ -35,7 +36,7 @@ public final class MainActivity extends Activity {
  private WebResourceResponse asset(Uri uri){
   String path=uri.getEncodedPath();if(!allowedPath(path))return reject(403,"Forbidden");
   if(path.endsWith("/"))path+="index.html";
-  String mime=path.endsWith(".html")?"text/html":path.endsWith(".js")?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":null;
+  String mime=path.endsWith(".html")?"text/html":path.endsWith(".js")?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".json")?"application/json":path.endsWith(".png")?"image/png":null;
   if(mime==null)return reject(403,"Forbidden");
   try{InputStream stream=getAssets().open("www"+path);Map<String,String> headers=new HashMap<>();
    headers.put("Cache-Control","no-store");headers.put("X-Content-Type-Options","nosniff");
@@ -43,17 +44,20 @@ public final class MainActivity extends Activity {
    return new WebResourceResponse(mime,"UTF-8",200,"OK",headers,stream);
   }catch(IOException ex){return reject(404,"Not Found");}
  }
- @Override public void onCreate(Bundle state){super.onCreate(state);web=new WebView(this);setContentView(web);
-  web.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return WindowInsets.CONSUMED;});
+ @Override public void onCreate(Bundle state){super.onCreate(state);web=new WebView(this);setContentView(web);receiptShare=new ReceiptShare(this);
+  web.setOnApplyWindowInsetsListener((view,insets)->{view.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return android.os.Build.VERSION.SDK_INT>=30?WindowInsets.CONSUMED:insets.consumeSystemWindowInsets();});
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);s.setSaveFormData(false);s.setSafeBrowsingEnabled(true);s.setCacheMode(WebSettings.LOAD_NO_CACHE);
   WebView.setWebContentsDebuggingEnabled(false);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebChromeClient(new WebChromeClient());
   web.setWebViewClient(new WebViewClient(){
+    @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){receiptShare.close();}
+    @Override public void onPageFinished(WebView v,String url){Uri u=Uri.parse(url);if(local(u)&&"/admin/".equals(u.getPath()))receiptShare.connect(v,"https://"+LOCAL);}
+
     @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.isForMainFrame()||!local(r.getUrl())||!allowedPath(r.getUrl().getEncodedPath());}
     @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(local(u))return asset(u);if(api(u)&&!r.isForMainFrame())return null;return reject(403,"Forbidden");}
   });
   web.loadUrl("https://"+LOCAL+"/admin/");
  }
  @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){if(web!=null){web.stopLoading();web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){if(receiptShare!=null)receiptShare.close();if(web!=null){web.stopLoading();web.destroy();web=null;}super.onDestroy();}
 }

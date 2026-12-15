@@ -1,4 +1,5 @@
-import test from "node:test";import assert from "node:assert/strict";import {receiptText} from "../app/domain/order-receipt.js";
+import test from "node:test";import assert from "node:assert/strict";import {receiptText,receiptModel,wrapReceipt} from "../app/domain/order-receipt.js";
 const o={folio:"MP-QA",client_name:"Cliente QA",description:"2 tazas",due_date:"2026-12-20",total_cents:85000,paid_cents:30000,balance_cents:55000,blocked_note:"Nota interna"};
-test("resumen fiel, marcado como prueba y sin notas internas",()=>{const t=receiptText(o);assert.match(t,/PRUEBAS/);assert.match(t,/MP-QA/);assert.match(t,/550\.00/);assert.match(t,/sin validez fiscal/);assert.doesNotMatch(t,/Nota interna/);});
-test("rechaza importes incoherentes",()=>assert.throws(()=>receiptText({...o,balance_cents:50000})));
+test("resumen fiel y privado",()=>{const t=receiptText(o);assert.match(t,/PRUEBAS/);assert.match(t,/MP-QA/);assert.match(t,/550\.00/);assert.match(t,/sin validez fiscal/);assert.doesNotMatch(t,/Nota interna/);assert.equal(receiptModel(o).due,"20/12/2026");});
+test("rechaza importes incoherentes y liquidaciones pendientes",()=>{assert.throws(()=>receiptText({...o,balance_cents:50000}));assert.throws(()=>receiptModel(o,"settled"));assert.equal(receiptModel({...o,paid_cents:85000,balance_cents:0},"settled").title,"PEDIDO LIQUIDADO");});
+test("descripciones largas y folios no se cortan",()=>{const measure=s=>s.length;assert.deepEqual(wrapReceipt("abc def gh",measure,7),["abc def","gh"]);assert.deepEqual(wrapReceipt("ABCDEFGHI",measure,4),["ABCD","EFGH","I"]);});

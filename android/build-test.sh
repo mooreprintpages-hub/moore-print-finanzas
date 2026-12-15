@@ -4,13 +4,13 @@ cd "$(dirname "$0")/.."
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 TOOLS="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-VERSION="0.1.0-test.8"
-CODE=8
+VERSION="0.1.0-test.9"
+CODE=9
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/classes" "$WORK/dex"
 node --input-type=module -e 'import fs from "node:fs";const c=JSON.parse(fs.readFileSync("android/test-runtime.json"));if(c.url!=="https://lpbtxosivhhdunyaqosl.supabase.co"||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.key))throw Error("Invalid test config");'
-javac --release 8 -classpath "$JAR" -d "$WORK/classes" android/src/MainActivity.java
+javac --release 8 -classpath "$JAR" -d "$WORK/classes" android/src/*.java
 find "$WORK/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$JAR" --min-api 26 --output "$WORK/dex"
 keytool -genkeypair -keystore "$WORK/test.jks" -storepass android -keypass android -alias mp-test -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Moore Print TEST ONLY" -noprompt >/dev/null 2>&1
 variant=admin
@@ -28,7 +28,7 @@ cat > "$folder/AndroidManifest.xml" <<XML
 <application android:label="$label" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="false" android:debuggable="false" android:theme="@android:style/Theme.Material.Light.NoActionBar">
 <activity android:name="mx.mooreprint.testapp.MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-</activity></application></manifest>
+</activity><provider android:name="mx.mooreprint.testapp.ReceiptProvider" android:authorities="$pkg.receipts" android:exported="false" android:grantUriPermissions="true"/></application></manifest>
 XML
   "$TOOLS/aapt2" compile --dir "android/res-$variant" -o "$folder/resources.zip"
   "$TOOLS/aapt2" link -I "$JAR" --manifest "$folder/AndroidManifest.xml" -A "$folder/assets" -o "$folder/unsigned.apk" "$folder/resources.zip"

@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.8. Registro de pedidos, seguimiento de producción, detenciones, agenda, comprobante de pedido, anticipos y saldos. Una app interna, Supabase Pruebas; sin publicación oficial. Ver docs/test-8.md y AGENTS.md.
+0.1.0-test.9. Registro y producción, agenda, comprobantes visuales con logo, imagen/PDF Android y texto. App interna, Supabase Pruebas; no publicación oficial. Ver docs/test-9.md y AGENTS.md.
