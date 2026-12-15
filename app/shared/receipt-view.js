@@ -1,4 +1,4 @@
-import {receiptModel,receiptText,wrapReceipt,paymentDate} from "../domain/order-receipt.js";
+import {receiptModel,receiptText,wrapReceipt,paymentDate,modelText} from "../domain/order-receipt.js";
 import {paymentHistory} from "../data/client.js";
 import {formatMXN} from "../domain/quote.js";
 const logoUrl=new URL("./mooreprint-logo.png",import.meta.url).href;
@@ -23,22 +23,24 @@ async function sendFile(canvas,format,folio){if(port){const id=++seq,data=canvas
  if(format==="pdf")throw Error("Compartir PDF requiere la app Android.");
  const b=await canvasBlob(canvas),file=new File([b],"MoorePrint-"+folio.replace(/[^a-zA-Z0-9-]/g,"")+".png",{type:"image/png"});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return "Archivo preparado.";}const url=URL.createObjectURL(b),link=document.createElement("a");link.href=url;link.download=file.name;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);return "Imagen preparada para descargar.";
 }
-export function receiptPanel(order){
+export function receiptPanel(order){return buildReceiptPanel({order});}
+export function offlineReceiptPanel(makeModel,isUnlocked){return buildReceiptPanel({makeModel,isUnlocked});}
+function buildReceiptPanel({order,makeModel,isUnlocked=()=>true}){
  const el=(tag,text="")=>{const x=document.createElement(tag);x.textContent=text;return x;};
- const details=el("details"),summary=el("summary","Comprobantes"),canvas=el("canvas"),status=el("p"),actions=el("div"),copy=el("button","Copiar texto"),png=el("button","Compartir imagen"),pdf=el("button","Compartir PDF"),kind=el("select"),paymentSelect=el("select"),paymentLabel=el("label","Selecciona el pago registrado"),plain=el("textarea");
- details.append(summary);let model;try{model=receiptModel(order);}catch(e){details.append(el("p",e.message));return details;}
- const choices=[["note","Nota de pedido"]];if(Number(order.paid_cents)>0)choices.push(["payment","Recibo de pago"]);if(Number(order.balance_cents)===0&&Number(order.total_cents)>0)choices.push(["settled","Pedido liquidado"]);
+ const details=el("details"),summary=el("summary",makeModel?"Nota sin conexión":"Comprobantes"),canvas=el("canvas"),status=el("p"),actions=el("div"),copy=el("button","Copiar texto"),png=el("button","Compartir imagen"),pdf=el("button","Compartir PDF"),kind=el("select"),paymentSelect=el("select"),paymentLabel=el("label","Selecciona el pago registrado"),plain=el("textarea");
+ details.append(summary);let model;try{model=makeModel?makeModel():receiptModel(order);}catch(e){details.append(el("p",e.message));return details;}
+ const choices=[["note","Nota de pedido"]];if(!makeModel){if(Number(order.paid_cents)>0)choices.push(["payment","Recibo de pago"]);if(Number(order.balance_cents)===0&&Number(order.total_cents)>0)choices.push(["settled","Pedido liquidado"]);}
  for(const [value,title] of choices){const o=el("option",title);o.value=value;kind.append(o);}
- kind.setAttribute("aria-label","Tipo de comprobante");paymentLabel.append(paymentSelect);paymentLabel.hidden=true;canvas.className="receipt-preview";canvas.hidden=true;canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Vista previa del comprobante");status.className="muted";status.setAttribute("role","status");plain.readOnly=true;plain.rows=8;plain.hidden=true;plain.setAttribute("aria-label","Texto del comprobante");actions.className="receipt-actions";const buttons=[copy,png,pdf];for(const b of buttons){b.type="button";b.className=b===png?"primary":"secondary";b.disabled=true;actions.append(b);}
+ kind.setAttribute("aria-label","Tipo de comprobante");kind.hidden=Boolean(makeModel);paymentLabel.append(paymentSelect);paymentLabel.hidden=true;canvas.className="receipt-preview";canvas.hidden=true;canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Vista previa del comprobante");status.className="muted";status.setAttribute("role","status");plain.readOnly=true;plain.rows=8;plain.hidden=true;plain.setAttribute("aria-label","Texto del comprobante");actions.className="receipt-actions";const buttons=[copy,png,pdf];for(const b of buttons){b.type="button";b.className=b===png?"primary":"secondary";b.disabled=true;actions.append(b);}
  details.append(kind,paymentLabel,canvas,actions,status,plain);let revision=0,ready=false,payments=null,loading=null;
  async function loadPayments(){if(payments)return payments;if(!loading)loading=paymentHistory(order.request_id).then(rows=>{payments=rows;return rows;}).finally(()=>{loading=null;});return loading;}
  async function render(){const rev=++revision,choice=kind.value;ready=false;for(const b of buttons)b.disabled=true;canvas.hidden=true;plain.hidden=true;paymentLabel.hidden=choice!=="payment";status.textContent="Preparando comprobante…";try{
-  let p=null;if(choice==="payment"){const rows=await loadPayments();if(rev!==revision)return;if(!rows.length)throw Error("No hay pagos confirmados. Actualiza el pedido.");const selected=paymentSelect.value;paymentSelect.replaceChildren();for(const row of rows){const op=el("option",formatMXN(row.amount_cents)+" · "+paymentDate(row.created_at));op.value=row.id;paymentSelect.append(op);}if(rows.some(x=>x.id===selected))paymentSelect.value=selected;p=rows.find(x=>x.id===paymentSelect.value);}
-  const next=receiptModel(order,choice,p),text=receiptText(order,choice,p),buffer=el("canvas");await drawReceipt(buffer,next);if(rev!==revision)return;
+  let p=null;if(!makeModel&&choice==="payment"){const rows=await loadPayments();if(rev!==revision)return;if(!rows.length)throw Error("No hay pagos confirmados. Actualiza el pedido.");const selected=paymentSelect.value;paymentSelect.replaceChildren();for(const row of rows){const op=el("option",formatMXN(row.amount_cents)+" · "+paymentDate(row.created_at));op.value=row.id;paymentSelect.append(op);}if(rows.some(x=>x.id===selected))paymentSelect.value=selected;p=rows.find(x=>x.id===paymentSelect.value);}
+  const next=makeModel?makeModel():receiptModel(order,choice,p),text=makeModel?modelText(next):receiptText(order,choice,p),buffer=el("canvas");await drawReceipt(buffer,next);if(rev!==revision||!isUnlocked()||!details.isConnected)return;
   canvas.width=buffer.width;canvas.height=buffer.height;canvas.getContext("2d").drawImage(buffer,0,0);model=next;plain.value=text;canvas.hidden=false;ready=true;for(const b of buttons)b.disabled=false;status.textContent="";
  }catch(e){if(rev===revision)status.textContent=e.message;}}
  details.addEventListener("toggle",()=>{if(details.open&&!ready)render();});kind.onchange=render;paymentSelect.onchange=render;
- copy.onclick=async()=>{try{await navigator.clipboard.writeText(plain.value);status.textContent="Texto copiado. No se envió ningún mensaje.";}catch{plain.hidden=false;plain.focus();plain.select();status.textContent="Copia el texto manualmente.";}};
- for(const [b,format] of [[png,"png"],[pdf,"pdf"]])b.onclick=async()=>{if(!ready)return;const rev=revision;b.disabled=true;try{status.textContent=await sendFile(canvas,format,model.folio);}catch(e){status.textContent=e.name==="AbortError"?"Acción cancelada.":e.message;}finally{if(rev===revision)b.disabled=false;}};
+ copy.onclick=async()=>{if(!ready||!isUnlocked()||!details.isConnected)return;try{await navigator.clipboard.writeText(plain.value);status.textContent="Texto copiado. No se envió ningún mensaje.";}catch{plain.hidden=false;plain.focus();plain.select();status.textContent="Copia el texto manualmente.";}};
+ for(const [b,format] of [[png,"png"],[pdf,"pdf"]])b.onclick=async()=>{if(!ready||!isUnlocked()||!details.isConnected)return;const rev=revision;b.disabled=true;try{status.textContent=await sendFile(canvas,format,model.folio);}catch(e){status.textContent=e.name==="AbortError"?"Acción cancelada.":e.message;}finally{if(rev===revision)b.disabled=false;}};
  return details;
 }

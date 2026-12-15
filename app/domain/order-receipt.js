@@ -18,5 +18,6 @@ export function receiptModel(order,kind="note",payment=null){
  }
  return r;
 }
-export function receiptText(order,kind="note",payment=null){const r=receiptModel(order,kind,payment);return ["MOOREPRINT · PRUEBAS",r.title+" (sin validez fiscal)",...r.fields.map(([label,value])=>label+": "+value),...r.amounts.map(([label,value])=>label+": "+value),"¡Gracias por confiar en nosotros!","WhatsApp: "+r.contact,r.disclaimer].join("\n");}
+export function modelText(r){return ["MOOREPRINT · PRUEBAS",r.title+" (sin validez fiscal)",...r.fields.map(([label,value])=>label+": "+value),...r.amounts.map(([label,value])=>label+": "+value),"¡Gracias por confiar en nosotros!","WhatsApp: "+r.contact,r.disclaimer].join("\n");}
+export function receiptText(order,kind="note",payment=null){return modelText(receiptModel(order,kind,payment));}
 export function wrapReceipt(text,measure,max){const lines=[];for(const paragraph of String(text).split(/\r?\n/)){let line="";for(const word of paragraph.split(/\s+/)){if(!word)continue;const joined=line?line+" "+word:word;if(measure(joined)<=max){line=joined;continue;}if(line)lines.push(line);line="";for(const char of word){if(line&&measure(line+char)>max){lines.push(line);line="";}line+=char;}}lines.push(line);}return lines;}
