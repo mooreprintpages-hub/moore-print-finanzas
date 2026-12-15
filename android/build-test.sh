@@ -33,7 +33,7 @@ for variant in public admin; do
 </activity></application></manifest>
 XML
   "$TOOLS/aapt2" compile --dir "android/res-$variant" -o "$folder/resources.zip"
-  "$TOOLS/aapt2" link -I "$JAR" --manifest "$folder/AndroidManifest.xml" -A "$folder/assets" -R "$folder/resources.zip" -o "$folder/unsigned.apk"
+  "$TOOLS/aapt2" link -I "$JAR" --manifest "$folder/AndroidManifest.xml" -A "$folder/assets" -o "$folder/unsigned.apk" "$folder/resources.zip"
   zip -q -j "$folder/unsigned.apk" "$WORK/dex/classes.dex"
   "$TOOLS/zipalign" -f 4 "$folder/unsigned.apk" "$folder/aligned.apk"
   out="dist/mooreprint-$variant-$VERSION.apk"

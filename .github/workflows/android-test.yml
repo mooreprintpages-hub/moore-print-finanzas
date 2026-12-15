@@ -9,13 +9,13 @@ jobs:
   build:
     if: github.ref == 'refs/heads/rebuild/moore-print-v1'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: npm run check
       - run: npm test
       - name: Ensure Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: bash android/setup-sdk.sh
       - name: Build and verify both test APKs
         run: bash android/build-test.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
