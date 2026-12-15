@@ -1,0 +1,5 @@
+import {environment} from "../config/environment.js";
+const modules=[["Pedidos","Solicitudes, folios y entregas"],["Cotizaciones","Precios y anticipos"],["Clientes","Historial y contactos"],["Producción","Diseños, aprobación y seguimiento"],["Inventario","Materiales, movimientos y compras"],["Finanzas","Caja, gastos y rentabilidad"],["Configuración","Tarifas, roles y permisos"]];
+const root=document.getElementById("modules");
+for(const [name,detail] of modules){const card=document.createElement("article");card.className="product";const h=document.createElement("h3");h.textContent=name;const p=document.createElement("p");p.className="muted";p.textContent=detail;const badge=document.createElement("span");badge.className="pill";badge.textContent="Bloqueado";card.append(h,p,badge);root.append(card);}
+document.getElementById("version").textContent=environment.version;

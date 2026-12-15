@@ -1,5 +1,8 @@
 # Moore Print · reconstrucción limpia
 
-Nueva línea de desarrollo. Se recuperan requisitos de Dot, no su código. Esta rama comienza con especificaciones y skills; aún no contiene aplicación ejecutable ni despliegues. La rama oficial y las bases existentes permanecen intactas.
+Versión de desarrollo 0.1.0-dev.1. Interfaces de vista previa pública y administrativa; catálogo, búsqueda, filtros y cálculo de referencia de lona. Sin datos reales, solicitudes, inicio de sesión ni despliegue.
 
-Ver AGENTS.md y docs/alcance.md.
+## Ejecutar localmente
+Node.js 22+; no requiere instalar dependencias. Ejecutar npm run dev y abrir http://127.0.0.1:4173/ (pública) o /admin/ (administración bloqueada). npm run check y npm test para validación.
+
+Consultar AGENTS.md, docs/alcance.md y docs/arquitectura.md. Producción no se modifica en esta rama.
