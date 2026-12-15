@@ -1,2 +1,2 @@
-# Moore Print · reconstrucción limpia
-0.1.0-test.3. Operación sencilla: productos, cotizar, mis pedidos; administración de pedidos, clientes y más herramientas. GitHub Actions construye dos APK de prueba. No publicar producción. Node.js 22+, npm run check, npm test. Ver docs/test-3.md, docs/android-pruebas.md y AGENTS.md.
+# Moore Print · Negocio
+0.1.0-test.4. Una sola aplicación interna: pedidos directos, clientes, anticipos, saldos, entregas, precios, gastos e inventario. Android test APK única; no app pública. Supabase Pruebas; no datos reales ni publicación oficial. Node.js 22+, npm run check, npm test. Ver docs/test-4.md y AGENTS.md.

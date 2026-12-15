@@ -1,4 +1,4 @@
-name: Android test APKs
+name: Moore Print negocio APK
 on:
   push:
     branches: ['rebuild/moore-print-v1']
@@ -16,11 +16,11 @@ jobs:
       - run: npm test
       - name: Ensure Android SDK
         run: bash android/setup-sdk.sh
-      - name: Build and verify both test APKs
+      - name: Build and verify internal test APK
         run: bash android/build-test.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mooreprint-android-test-3
+          name: mooreprint-negocio-test-4
           path: dist/
           if-no-files-found: error
           retention-days: 7
