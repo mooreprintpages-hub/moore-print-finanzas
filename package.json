@@ -1,1 +1,0 @@
-{"name":"mooreprint-piloto","private":true,"type":"module","scripts":{"test":"node --test test/*.test.mjs","build":"node src/build.mjs","dev":"node src/build.mjs && node test/preview.mjs"}}

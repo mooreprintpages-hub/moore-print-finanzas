@@ -1,5 +1,0 @@
-dist/server/
-dist/.openai/
-dist/drizzle/
-*.tgz
-*.sqlite
