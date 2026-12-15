@@ -5,8 +5,8 @@ window.addEventListener("message",event=>{if(event.data!=="mooreprint-receipt-sh
 function logo(){if(!logoPromise)logoPromise=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{logoPromise=null;reject(Error("No se pudo cargar el logo."));};img.src=logoUrl;});return logoPromise;}
 export async function drawReceipt(canvas,r){const brand=await logo(),ctx=canvas.getContext("2d"),W=1080,M=76,C=W/2,INNER=W-2*M;
  const font=(size,bold=false)=>ctx.font=(bold?"700 ":"400 ")+size+"px sans-serif";
- font(35);const blocks=[["Folio",r.folio,29],["Cliente",r.client,35],["Pedido",r.description,35],["Fecha de entrega",r.due,35]].map(([label,value,size])=>{font(size);return {label,size,lines:wrapReceipt(value,x=>ctx.measureText(x).width,INNER-8)};});
- const H=365+blocks.reduce((n,b)=>n+58+b.lines.length*45,0)+410;canvas.width=W;canvas.height=H;
+ font(35);const blocks=[["Folio",r.folio,29],["Cliente",r.client,35],["Pedido",r.description,35],["Fecha de entrega",r.due,35]].map(([label,value,size])=>{font(size);const measure=x=>ctx.measureText(x).width;let lines=wrapReceipt(value,measure,INNER-8);if(lines.length>30)lines=wrapReceipt(String(value).replace(/\s+/g," "),measure,INNER-8);return {label,size,lines};});
+ const H=365+blocks.reduce((n,b)=>n+58+b.lines.length*45,0)+455;if(H>6000)throw Error("El contenido excede el tamaño del comprobante.");canvas.width=W;canvas.height=H;
  ctx.fillStyle="#080808";ctx.fillRect(0,0,W,H);ctx.strokeStyle="#363636";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(30,30,W-60,H-60,28);ctx.stroke();
  ctx.fillStyle="#181818";ctx.beginPath();ctx.roundRect(M,65,INNER,180,23);ctx.fill();const lw=INNER-104,lh=lw*brand.naturalHeight/brand.naturalWidth;ctx.drawImage(brand,C-lw/2,90,lw,lh);
  function text(s,x,y,size,bold=false,color="#f4f4f4",align="left"){font(size,bold);ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline="top";ctx.fillText(s,x,y);}
