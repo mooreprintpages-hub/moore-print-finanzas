@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.24. App interna, offline cifrado, pagos, producción, notas y respaldo. Pruebas de integración simulada de sincronización y manejo de sesión. Firma estable preparada, pendiente de activación. Sin publicación oficial. Ver docs/test-24.md y docs/validacion-android.md.
+0.1.0-test.25. App interna, offline cifrado, pagos, producción, notas y respaldo. Prueba integral en navegador con API simulada, integrada en CI Android. Firma estable pendiente de activación. Sin publicación oficial. Ver docs/test-25.md.
