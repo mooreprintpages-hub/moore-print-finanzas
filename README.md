@@ -1,2 +1,2 @@
 # Moore Print Negocio
-0.1.0-test.6. Registro y seguimiento de pedidos: pendientes, diseño, producción, listos, entregados, anticipos y saldos. Una sola app interna, sin publicación oficial. Supabase Pruebas. Ver docs/test-6.md y AGENTS.md.
+0.1.0-test.7. Registro rápido, producción, detenciones, edición de descripción y fecha, historial y saldos. App interna, Supabase Pruebas, sin publicación oficial. Ver docs/test-7.md, docs/referencias-tecnicas.md y AGENTS.md.

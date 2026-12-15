@@ -45,7 +45,7 @@ export async function createClient(id,name,phone){const rows=await call("/rest/v
 export function orderSummaries(id){return call("/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*&order=created_at.desc&limit=100");}
 
 export function recordPayment(orderId,key,amount,method){return call("/rest/v1/rpc/mp2_record_payment",{method:"POST",body:{p_order:orderId,p_key:key,p_amount:amount,p_method:method}});}
-export async function advanceOrder(id,stage,next){const rows=await call("/rest/v1/mp2_orders?request_id=eq."+encodeURIComponent(id)+"&stage=eq."+encodeURIComponent(stage),{method:"PATCH",body:{stage:next},prefer:"return=representation"});if(rows.length!==1)throw Error("El pedido cambió; actualiza la bandeja.");return rows[0];}
+export async function advanceOrder(id,stage,next,updatedAt){const rows=await call("/rest/v1/mp2_orders?request_id=eq."+encodeURIComponent(id)+"&stage=eq."+encodeURIComponent(stage)+(updatedAt?"&updated_at=eq."+encodeURIComponent(updatedAt):""),{method:"PATCH",body:{stage:next},prefer:"return=representation"});if(rows.length!==1)throw Error("El pedido cambió; actualiza la bandeja.");return rows[0];}
 
 const financeTables=Object.freeze({suppliers:"mp2_suppliers",materials:"mp2_materials",purchases:"mp2_purchases",usage:"mp2_material_usage",expenses:"mp2_expenses",lots:"mp2_lot_balance",flow:"mp2_finance_flow",margins:"mp2_order_margin"});
 export function financeList(type,bid){const table=financeTables[type];if(!table)throw Error("Recurso inválido.");const order=type==="suppliers"||type==="materials"?"&order=name":type==="lots"?"&order=created_at.desc":"";return call("/rest/v1/"+table+"?business_id=eq."+encodeURIComponent(bid)+"&select=*"+order+"&limit=200");}
@@ -60,3 +60,6 @@ export function setTariff(bid,product,variant,rate){return call("/rest/v1/rpc/mp
 export async function newInternalOrder(body){const rows=await call("/rest/v1/rpc/mp2_new_internal_order",{method:"POST",body});if(!Array.isArray(rows)||rows.length!==1||!rows[0].folio)throw Error("No se confirmó el pedido.");return rows[0];}
 
 export async function workQueue(id){const base="/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*";const [open,history]=await Promise.all([collectWorkPages((cursor,limit)=>call(base+"&or=(stage.neq.delivered,balance_cents.gt.0)&order=request_id.asc&limit="+limit+(cursor?"&request_id=gt."+encodeURIComponent(cursor):""))),call(base+"&stage=eq.delivered&balance_cents=eq.0&order=created_at.desc,request_id.desc&limit=100")]);return mergeWorkPages(open,history);}
+
+export async function updateWork(order,changes){const rows=await call("/rest/v1/mp2_orders?request_id=eq."+encodeURIComponent(order.request_id)+"&updated_at=eq."+encodeURIComponent(order.updated_at),{method:"PATCH",body:changes,prefer:"return=representation"});if(rows.length!==1)throw Error("El pedido cambió en otro dispositivo. Actualiza antes de guardar.");return rows[0];}
+export function orderHistory(id){return call("/rest/v1/mp2_order_events?order_id=eq."+encodeURIComponent(id)+"&select=id,action,before_state,after_state,created_at&order=id.desc&limit=50");}
