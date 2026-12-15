@@ -1,0 +1,6 @@
+import {parseMoney} from "./orders.js";
+export function paymentKey(user,business,order){if(!user||!business||!order)throw Error("Sesión no disponible.");return "mp2-payment-v2:"+user+":"+business+":"+order;}
+export function readPayment(storage,key){const raw=storage.getItem(key);if(!raw)return null;const p=JSON.parse(raw);if(typeof p.key!=="string"||!Number.isSafeInteger(p.amount)||p.amount<=0||!["cash","transfer","card","other"].includes(p.method))throw Error("Pago pendiente inválido. Revisa el historial.");return p;}
+export function preparePayment(storage,key,{amount,method,balance},uuid){const existing=readPayment(storage,key);if(existing)return existing;const cents=parseMoney(String(amount));if(cents>Number(balance))throw Error("Pago supera el saldo mostrado.");if(!["cash","transfer","card","other"].includes(method))throw Error("Método inválido.");const p={key:uuid(),amount:cents,method};storage.setItem(key,JSON.stringify(p));return p;}
+export function confirmPayment(storage,key,attempt){const p=readPayment(storage,key);if(p?.key!==attempt.key)throw Error("No se pudo verificar el intento local.");storage.removeItem(key);}
+export function definiteRejection(error){return error?.status===400||error?.status===422;}

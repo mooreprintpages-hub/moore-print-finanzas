@@ -40,7 +40,7 @@ export async function membership(id){const rows=await call("/rest/v1/mp2_members
 
 
 
-export function clients(id){return call("/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(id)+"&select=id,name,phone&order=name&limit=200");}
+export async function clients(id){const base="/rest/v1/mp2_clients?business_id=eq."+encodeURIComponent(id)+"&select=id,name,phone&order=id.asc";const rows=await collectWorkPages((cursor,limit)=>call(base+"&limit="+limit+(cursor?"&id=gt."+encodeURIComponent(cursor):"")),200,"id");return rows.sort((a,b)=>a.name.localeCompare(b.name,"es-MX")||a.id.localeCompare(b.id));}
 export async function createClient(id,name,phone){const rows=await call("/rest/v1/mp2_clients",{method:"POST",body:{business_id:id,name,phone:phone||null},prefer:"return=representation"});return rows[0];}
 export function orderSummaries(id){return call("/rest/v1/mp2_order_summary?business_id=eq."+encodeURIComponent(id)+"&select=*&order=created_at.desc&limit=100");}
 
