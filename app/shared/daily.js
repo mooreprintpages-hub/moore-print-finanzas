@@ -13,7 +13,8 @@ export function daily(root,bid,today,d,owner,filter) {
     d.due_today?["entregas para hoy",d.due_today,"today"]:
     d.blocked?["pedidos detenidos",d.blocked,"blocked"]:
     d.design?["diseños pendientes",d.design,"design"]:["pedidos por terminar",d.active,"active"];
-  const go=button(count+" "+label+"  ›",()=>filter(target));
+  const singular={overdue:"entrega atrasada",today:"entrega para hoy",blocked:"pedido detenido",design:"diseño pendiente",active:"pedido por terminar"};
+  const go=button(count?count+" "+(count===1?singular[target]:label)+"  ›":"Sin pedidos abiertos",()=>filter(target));
   go.className="priority-link";
   root.append(el("span","Prioridad de hoy","eyebrow"),go);
   if(!owner)return;
@@ -27,6 +28,8 @@ export function daily(root,bid,today,d,owner,filter) {
     const add=t=>body.append(el("p",t));
     add("Entregado hoy "+formatMXN(report.sales)+" · "+(report.missing?"Faltan costos de "+report.missing+" pedidos.":
       "Resultado parcial "+formatMXN(report.operating)+" según lo registrado."));
+    if(report.target)add("Meta de entregas de hoy "+formatMXN(report.target.sales)+" · Falta "+
+      formatMXN(Math.max(0,report.target.sales-report.sales)));
     add("Por pagar "+formatMXN(info.payable)+" · "+info.due_soon+" vencidos o próximos a 7 días.");
     if(info.supplier||info.material)add("Detenidos por proveedor "+info.supplier+" · Por material "+info.material);
     if(info.low)add(info.low+" insumos en el mínimo o por debajo. Revisa existencias antes de comprar.");

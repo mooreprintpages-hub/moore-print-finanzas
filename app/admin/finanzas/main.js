@@ -65,6 +65,11 @@ list("rentabilidad","margins","margins",(root,rows)=>{
   for(const r of rows){
     const item=article(root,r.product_id,el("span",r.folio,"muted"),moneyLine("Acordado",r.total_cents),
       moneyLine("Material",r.material_cost_cents),moneyLine("Gasto directo",r.direct_expense_cents));
+    if(r.estimated_cents){
+      item.append(moneyLine("Estimado · "+r.supplier_name,r.estimated_cents));
+      const excess=r.material_cost_cents+r.direct_expense_cents-r.estimated_cents;
+      if(excess>0)item.append(el("p","Ya rebasaste el costo estimado por "+mx(excess)+". Revisa tu siguiente cotización.","notice"));
+    }
     item.append(r.material_cost_cents||r.direct_expense_cents?
       moneyLine("Contribución parcial",r.contribution_cents):el("p","Faltan costos directos.","notice"));
   }

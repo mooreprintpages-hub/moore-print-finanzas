@@ -1,4 +1,4 @@
-import {periodReport} from "../../data/workshop.js";
+import {periodReport,demand,addRecord} from "../../data/workshop.js";
 import {summarize,interval} from "../../domain/period.js";
 import {formatDate} from "../../domain/work-queue.js";
 import {formatMXN as mx} from "../../domain/quote.js";
@@ -15,7 +15,7 @@ const indicators=[
 ];
 let seq=0,active=null;
 export function clearReport(){
-  seq++;active=null;$("report").replaceChildren();$("goal-status").textContent="";
+  seq++;active=null;$("goals").reset();$("report").replaceChildren();$("goal-status").textContent="";
 }
 export async function report(bid){
   clearReport();if(!bid)return;
@@ -25,7 +25,12 @@ export async function report(bid){
     const period=interval(day,unit),previous=interval(day,unit,-1);
     const [p,q]=(await Promise.all([periodReport(bid,period),periodReport(bid,previous)])).map(summarize);
     if(seq!==n)return;
-    active=p;
+    active={p,bid,period};
+    if(p.target){
+      const f=$("goals").elements;
+      for(const [field,key] of [["sales","sales"],["target","savings"],["saved","reserved"]])f[field].value=(p.target[key]/100).toFixed(2);
+      showGoal(p,p.target);
+    }
     const hero=el("div","","price-heading");
     hero.append(el("span","Flujo neto · "+range(period),"eyebrow"),
       el("strong",mx(p.cash)),el("span","Entró "+mx(p.received)+" · Salió "+mx(p.received-p.cash)));
@@ -54,14 +59,41 @@ export async function report(bid){
       products.append(line(name+" · "+r.jobs+" trabajos",r.missing?"Costos pendientes":mx(r.sales-r.costs)+" brutos"));
       if(r.costs>r.sales)products.append(el("p","Revisa el precio. Los costos directos superan las ventas.","notice"));
     }
-    root.append(products);
+    const seasons=el("details","","optional"),body=el("div");
+    const year=Number(day.slice(0,4));
+    seasons.append(el("summary","Demanda de "+year+" y "+(year-1)),body);
+    seasons.ontoggle=async()=>{
+      if(!seasons.open||body.childElementCount)return;
+      body.textContent="Consultando…";
+      try{
+        const rows=await demand(bid,year);
+        if(n!==seq)return;
+        body.textContent=rows.length?"Pedidos registrados por mes. Los meses en curso son parciales.":"Sin pedidos en los dos años.";
+        const names="Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split(" ");
+        for(const r of rows)body.append(line(names[r.month_no-1],r.jobs+" vs. "+r.prior_jobs+" · "+mx(r.amount)));
+        const peaks=rows.filter(r=>r.jobs>0&&r.prior_jobs>0);
+        if(peaks.length>=3){
+          const peak=peaks.sort((a,b)=>b.jobs+b.prior_jobs-a.jobs-a.prior_jobs)[0];
+          body.append(el("p","Mayor volumen combinado entre meses con actividad en ambos años · "+names[peak.month_no-1]+". Revisa existencias antes de esa temporada.","notice"));
+        }
+      }catch(error){body.textContent=error.message;}
+    };
+    root.append(products,seasons);
   }catch(error){if(n===seq)root.textContent=error.message;}
 }
-$("goals").onsubmit=e=>{
-  e.preventDefault();const d=fields(e.target);
+function showGoal(p,t){
+  $("goal-status").textContent="Faltan "+mx(Math.max(0,t.sales-p.sales))+" en entregas y "+mx(Math.max(0,t.savings-t.reserved))+" por separar.";
+}
+$("goals").onsubmit=async e=>{
+  e.preventDefault();const d=fields(e.target),n=seq,submit=e.target.querySelector("button");
+  submit.disabled=true;
   try{
     if(!active)throw Error("Consulta el periodo primero.");
-    const sales=money(d.sales,"meta de ventas"),target=money(d.target,"meta de ahorro"),saved=money(d.saved,"ahorro separado");
-    $("goal-status").textContent="Faltan "+mx(Math.max(0,sales-active.sales))+" en entregas y "+mx(Math.max(0,target-saved))+" por separar. Simulación sin movimientos.";
-  }catch(error){$("goal-status").textContent=error.message;}
+    const {bid,period,p}=active;
+    const target={sales:money(d.sales,"meta de ventas"),savings:money(d.target,"meta de ahorro"),reserved:money(d.saved,"ahorro separado")};
+    await addRecord("targets",bid,{starts:period.from,until_date:period.until,
+      sales_cents:target.sales,savings_cents:target.savings,reserved_cents:target.reserved});
+    if(n===seq)showGoal(p,target);
+  }catch(error){if(n===seq)$("goal-status").textContent=error.message;}
+  finally{submit.disabled=false;}
 };

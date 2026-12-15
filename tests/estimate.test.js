@@ -74,3 +74,28 @@ test("todas las propuestas cubren su margen y respetan el redondeo",()=>{
     });
   }
 });
+
+import {proposal,authorizedDraft} from "../app/domain/proposal.js";
+import {internalOrderPayload,quickOrderQuote} from "../app/domain/internal-order.js";
+import {sameValue} from "../app/data/workshop.js";
+test("propuesta privada conserva desglose y el pedido solo envía la referencia autorizada",()=>{
+  const d={...job,qty:"3",manual:"99"};
+  const c=compare([{...offer,product:"tazas"}],d);
+  const saved={...proposal(d,c,c.rows[0],4),id:"proposal-id"};
+  assert.equal(saved.sale_cents,9900);assert.equal(saved.cost_cents,3000);
+  const draft=authorizedDraft("biz",null,saved);
+  const inputs={...draft.fields,due:"2027-01-01",clientName:"QA"};
+  const q=quickOrderQuote("biz",inputs,"owner",draft.calculated);
+  const payload=internalOrderPayload(q,inputs,"owner");
+  assert.equal(payload.p_estimate,"proposal-id");assert.equal(payload.p_quantity,3);
+  assert.equal(payload.p_total,9900);assert.equal(payload.p_advance,0);
+  assert(!JSON.stringify(draft).includes("cost_cents"));
+  assert(!quickOrderQuote("biz",{...inputs,total:"98"},"owner",draft.calculated).payload.p_estimate);
+  assert.throws(()=>authorizedDraft("biz",{pending:{}},saved));
+  assert.throws(()=>authorizedDraft("biz",null,{...saved,order_id:"existing"}));
+});
+test("validar un reintento con JSONB tolera el orden de claves pero no cambios en el precio",()=>{
+  assert(sameValue({a:1,b:[1,2]},{b:[1,2],a:1}));
+  assert(!sameValue({a:1,b:[1,2]},{b:[2,1],a:1}));
+  assert(!sameValue({p:100},{p:101}));
+});

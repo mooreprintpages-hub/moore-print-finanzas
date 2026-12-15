@@ -19,7 +19,7 @@ end $$;
 set local role authenticated;
 do $$
 declare b uuid:=current_setting('qa.bid')::uuid; emp uuid:=current_setting('qa.staff')::uuid;
-  vendor uuid; item uuid; lot uuid; due uuid; balance bigint; report jsonb; job uuid; ref uuid:=gen_random_uuid();
+  vendor uuid; item uuid; lot uuid; due uuid; balance bigint; report jsonb; job uuid; proposal uuid; approved uuid; another uuid:=gen_random_uuid(); ref uuid:=gen_random_uuid();
   today date:=(now() at time zone 'America/Mexico_City')::date;
 begin
   insert into public.mp2_suppliers(business_id,name) values(b,'QA') returning id into vendor;
@@ -68,6 +68,30 @@ begin
   report:=public.mp2_period(b,today,today+1);
   assert report->>'sales'='30000' and report->>'costs'='7167' and report->>'direct_paid'='500'
     and report->>'received'='10000' and report->>'missing'='0';
+  insert into public.mp2_targets(business_id,request_key,starts,until_date,sales_cents,savings_cents,reserved_cents)
+    values(b,gen_random_uuid(),today,today+1,50000,5000,1000);
+  insert into public.mp2_estimates(business_id,request_key,offer_id,description,quantity,cost_cents,sale_cents,choice,breakdown)
+    select b,gen_random_uuid(),id,'Dos lonas',2,17000,30000,'recommended','{}'::jsonb
+    from public.mp2_current_offers where business_id=b returning id into proposal;
+  select order_id into approved from public.mp2_order_from_estimate(b,another,proposal,'libre','standard',
+    null,null,2,'Dos lonas',null,30000,null,'QA',null,today,5000,'cash','0012');
+  assert approved=(select order_id from public.mp2_order_from_estimate(b,another,proposal,'libre','standard',
+    null,null,2,'Dos lonas',null,30000,null,'QA',null,today,5000,'cash','0012'));
+  begin
+    perform public.mp2_order_from_estimate(b,gen_random_uuid(),proposal,'libre','standard',
+      null,null,2,'Dos lonas',null,30000,null,'QA',null,today,5000,'cash');
+    raise exception 'duplicate conversion accepted';
+  exception when raise_exception then if sqlerrm <> 'Propuesta ya convertida' then raise; end if; end;
+  assert (select count(*)=2 from public.mp2_orders where business_id=b);
+  assert (select product_id='lonas' and estimated_cents=17000 from public.mp2_cost_review where request_id=approved);
+  update public.mp2_orders set stage='approved' where request_id=approved;
+  update public.mp2_orders set stage='production' where request_id=approved;
+  update public.mp2_orders set stage='ready' where request_id=approved;
+  update public.mp2_orders set stage='delivered' where request_id=approved;
+  report:=public.mp2_period(b,today,today+1);
+  assert report->>'received'='15000' and report->>'costs'='7167' and report->>'missing'='1'
+    and report#>>'{target,sales}'='50000' and report->'products' @> '[{"product_id":"lonas","costs":0}]'::jsonb;
+  assert (select sum(jobs)=2 and sum(amount)=60000 from public.mp2_demand(b,extract(year from today)::integer));
   assert public.mp2_brief(emp,today) is null;
   begin
     insert into public.mp2_counts(business_id,request_key,opening_cents,counted_cents)

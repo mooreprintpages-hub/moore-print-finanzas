@@ -48,6 +48,13 @@ try{
  if(p.endsWith("/mp2_businesses"))return reply([{id:business}]);
  if(p.endsWith("/mp2_memberships"))return reply([{role:"owner"}]);
  const period={orders:10000,received:6000,bought:1000,direct_paid:200,personal:100,equipment:0,fixed:0,variable:0,sales:10000,costs:4000,missing:0,waste:0,products:[]};
+ if(p.endsWith("/mp2_order_from_estimate")){
+  const body=JSON.parse(init.body);
+  if(!body.p_estimate||body.p_total!==20000||body.p_quantity!==2||body.p_advance!==2000)throw Error("Price mismatch");
+  sessionStorage.setItem("qa-linked",body.p_estimate);return reply([{order_id:"00000000-0000-4000-8000-000000000004",folio:"MP-QA2"}]);
+ }
+ if(p.endsWith("/mp2_targets")&&init.method==="POST")return reply([JSON.parse(init.body)]);
+ if(p.endsWith("/mp2_estimates")&&init.method==="POST")return reply([{...JSON.parse(init.body),id:"00000000-0000-4000-8000-000000000007"}]);
  if(p.endsWith("/mp2_period"))return reply(period);
  if(p.endsWith("/mp2_brief"))return reply({today:period,payable:0,due_soon:0,low:0});
  if(p.endsWith("/mp2_current_offers"))return reply([{id:1,product:"taza",supplier_name:"Proveedor QA",basis:"piece",rate_cents:7000,minimum_milli:0,available:true,lead_days:2,quality:5,reliability:95,freight_cents:0,transit_cents:0,waste:0,created_at:"2026-12-15T17:00:00Z"}]);
@@ -98,10 +105,14 @@ try{
  await evalJS("document.querySelector('#result button.primary').click()");
  await wait("document.querySelector('#new-order')?.elements.total.value==='200.00'","approved price in draft");
  assert.equal(await evalJS("document.querySelector('#new-order').elements.advance.value"),"0");
+ await submit("new-order",{clientName:"QA",advance:"20",method:"cash",due:"2027-01-15"});
+ await wait("sessionStorage.getItem('qa-linked')&&location.hash==='#pedidos'","linked order authorized");
  await send("Page.navigate",{url:origin+"/admin/finanzas/"});
  await wait("document.querySelector('#report .price-heading')","period report");
  assert.match(await evalJS("document.querySelector('#report').innerText"),/47\.00/);
  assert.equal(await evalJS("document.documentElement.scrollWidth<=innerWidth"),true,"finance fits on mobile");
+ await submit("goals",{sales:"1000",target:"200",saved:"50"});
+ await wait("document.getElementById('goal-status').textContent.includes('900.00')","targets saved");
  await click("logout");await wait(visible("login"),"logout");
  assert.equal(await evalJS("document.getElementById('report').textContent"),"");
  assert.deepEqual(errors,[],"uncaught browser errors");

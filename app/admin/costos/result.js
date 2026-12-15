@@ -16,6 +16,13 @@ function analysis(root,r,s,authorize){
       r.manual.price<r.prices[2].price?"Tu precio queda por debajo del objetivo de "+s.margins[1]+"%.":"Tu precio alcanza el margen objetivo.";
     root.append(el("p",warning,"notice"),line("Tu precio "+mx(r.manual.price),mx(r.manual.profit)+" · "+margin(r.manual)));
   }
+  const regular=r.manual?.price??r.prices[2].price;
+  const room=regular-r.prices[1].price;
+  if(room>0){
+    const discount=Number(BigInt(room)*100n/BigInt(regular));
+    if(discount>0)root.append(el("p","Promoción posible · Hasta "+discount+"% sobre "+mx(regular)+
+      " para esta cantidad, conservando al menos "+s.margins[0]+"% de margen estimado. Vuelve a calcular si cambia el pedido.","muted"));
+  }
   const table=el("div","","price-table");
   table.append(line("Venta total","Ganancia estimada"));
   for(const [i,p] of r.prices.entries()){
@@ -39,9 +46,20 @@ function analysis(root,r,s,authorize){
   if(r.manual)choice.add(new Option("Mi precio · "+mx(r.manual.price),r.manual.price));
   choice.selectedIndex=2;
   const label=el("label","Propuesta pendiente de tu autorización");label.append(choice);
-  const accept=button("Usar en un borrador",()=>authorize(r,Number(choice.value)));
+  const msg=el("p","","muted");
+  async function save(use){
+    accept.disabled=keep.disabled=choice.disabled=true;
+    try{
+      const saved=await authorize(r,choice.selectedIndex,use);
+      if(saved)msg.textContent="Propuesta guardada en Historial.";
+    }catch(error){msg.textContent=error.message;}
+    finally{accept.disabled=keep.disabled=choice.disabled=false;}
+  }
+  const accept=button("Usar en un borrador",()=>save(true));
+  const keep=button("Guardar pendiente",()=>save(false));
+  keep.className="secondary full";
   accept.className="primary full";
-  root.append(table,details,label,accept,el("p","No cambia tarifas ni registra una venta.","muted"));
+  root.append(table,details,label,accept,keep,msg,el("p","No cambia tarifas ni registra una venta.","muted"));
 }
 export function results(root,comparison,authorize){
   const {s,rows,excluded,best}=comparison;
