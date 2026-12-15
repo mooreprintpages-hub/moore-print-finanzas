@@ -6,3 +6,5 @@ node_modules/
 *.jks
 *.apk
 .DS_Store
+
+app/config/runtime.json

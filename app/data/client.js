@@ -1,0 +1,36 @@
+// Test project only. Publishable key is supplied at build/runtime; never use a secret.
+const origin="https://lpbtxosivhhdunyaqosl.supabase.co";
+let key,session=null;
+export async function initialize(){
+ const response=await fetch(new URL("../config/runtime.json",import.meta.url),{cache:"no-store"});
+ if(!response.ok)throw Error("Entorno de pruebas sin configurar.");
+ const config=await response.json();
+ if(config.url!==origin||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key))throw Error("Configuración de pruebas inválida.");
+ key=config.key;
+}
+async function call(path,{method="GET",body,prefer}={}){
+ if(!key)throw Error("Entorno de pruebas sin configurar.");
+ if(session&&Date.now()>=session.expires){session=null;throw Error("Sesión vencida. Inicia sesión de nuevo.");}
+ const headers={apikey:key,Accept:"application/json"};
+ if(session)headers.Authorization="Bearer "+session.access;
+ if(body!==undefined)headers["Content-Type"]="application/json";
+ if(prefer)headers.Prefer=prefer;
+ const response=await fetch(origin+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+ if(!response.ok)throw Error(response.status===401||response.status===403?"Acceso no autorizado.":"No se pudo completar la operación ("+response.status+").");
+ return response.status===204?null:response.json();
+}
+export async function login(email,password){
+ session=null;
+ const data=await call("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password}});
+ if(!data.access_token||!data.user?.id)throw Error("Inicio de sesión inválido.");
+ session={access:data.access_token,userId:data.user.id,expires:Date.now()+data.expires_in*1000};return session.userId;
+}
+export async function logout(){try{if(session)await call("/auth/v1/logout",{method:"POST"});}finally{session=null;}}
+export function getUser(){return session?.userId??null;}
+export async function business(){const rows=await call("/rest/v1/mp2_businesses?code=eq.moore-print&select=id");if(rows.length!==1)throw Error("Negocio no disponible.");return rows[0].id;}
+export function catalog(id){return call("/rest/v1/mp2_catalog?business_id=eq."+encodeURIComponent(id)+"&select=product_id,name,category&order=name");}
+export function tariffs(id){return call("/rest/v1/mp2_tariffs?business_id=eq."+encodeURIComponent(id)+"&select=product_id,rate_cents");}
+export async function membership(id){const rows=await call("/rest/v1/mp2_memberships?business_id=eq."+encodeURIComponent(id)+"&select=role");return rows[0]?.role??null;}
+export function submit(body){return call("/rest/v1/rpc/mp2_submit_request",{method:"POST",body});}
+export function requests(id){return call("/rest/v1/mp2_requests?business_id=eq."+encodeURIComponent(id)+"&select=id,folio,product_id,quantity,total_cents,status,created_at&order=created_at.desc&limit=100");}
+export async function accept(id,businessId){const rows=await call("/rest/v1/mp2_requests?id=eq."+encodeURIComponent(id)+"&business_id=eq."+encodeURIComponent(businessId)+"&status=eq.pending",{method:"PATCH",body:{status:"accepted"},prefer:"return=representation"});if(rows.length!==1)throw Error("Solicitud ya atendida o sin permiso.");return rows[0];}

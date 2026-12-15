@@ -1,5 +1,6 @@
-import {environment} from "../config/environment.js";
-const modules=[["Pedidos","Solicitudes, folios y entregas"],["Cotizaciones","Precios y anticipos"],["Clientes","Historial y contactos"],["Producción","Diseños, aprobación y seguimiento"],["Inventario","Materiales, movimientos y compras"],["Finanzas","Caja, gastos y rentabilidad"],["Configuración","Tarifas, roles y permisos"]];
-const root=document.getElementById("modules");
-for(const [name,detail] of modules){const card=document.createElement("article");card.className="product";const h=document.createElement("h3");h.textContent=name;const p=document.createElement("p");p.className="muted";p.textContent=detail;const badge=document.createElement("span");badge.className="pill";badge.textContent="Bloqueado";card.append(h,p,badge);root.append(card);}
-document.getElementById("version").textContent=environment.version;
+import {setupSession} from "../shared/session.js";import {business,membership,requests,accept} from "../data/client.js";import {formatMXN} from "../domain/quote.js";
+const $=id=>document.getElementById(id);let bid=null;
+const el=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;return x;};
+async function refresh(){const rows=await requests(bid);$("rows").replaceChildren();for(const r of rows){const card=el("article","");card.className="product";card.append(el("h3",r.folio),el("p",r.product_id+" · "+r.quantity+" piezas"),el("p",r.total_cents===null?"Precio por confirmar":formatMXN(r.total_cents)),el("p",r.status));if(r.status==="pending"){const b=el("button","Aceptar");b.type="button";b.className="primary";b.onclick=async()=>{b.disabled=true;try{await accept(r.id,bid);await refresh();}catch(e){$("message").textContent=e.message;b.disabled=false;}};card.append(b);}$("rows").append(card);}if(!rows.length)$("rows").append(el("p","No hay solicitudes."));}
+$("refresh").onclick=()=>refresh().catch(e=>$("message").textContent=e.message);
+setupSession(async()=>{bid=await business();const role=await membership(bid);if(!["owner","employee"].includes(role))throw Error("Cuenta sin permiso de administración.");$("role").textContent=role==="owner"?"Propietario":"Empleado";await refresh();$("inbox").hidden=false;},()=>{bid=null;$("rows").replaceChildren();$("inbox").hidden=true;$("role").textContent="";});

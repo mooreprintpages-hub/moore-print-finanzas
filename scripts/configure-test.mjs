@@ -1,0 +1,1 @@
+import {writeFileSync} from "node:fs";const key=process.env.MP_TEST_PUBLISHABLE_KEY;if(!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key??""))throw Error("Set MP_TEST_PUBLISHABLE_KEY to the test project's publishable key.");writeFileSync("app/config/runtime.json",JSON.stringify({url:"https://lpbtxosivhhdunyaqosl.supabase.co",key}));
