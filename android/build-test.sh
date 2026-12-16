@@ -21,7 +21,6 @@ rm -rf "$folder/assets/www/index.html"
 mode=test
 runtime=android/test-runtime.json
 if [[ "$SIGNING_MODE" == official ]]; then
-  echo "Esta rama solo permite pruebas de Gestión." >&2; exit 1
   mode=official
   VERSION=1.0.0
   CODE=10000

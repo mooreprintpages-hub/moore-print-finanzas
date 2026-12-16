@@ -1,4 +1,4 @@
-name: Moore Print APK oficial 1.0.0
+name: Moore Print Gestión APK oficial 1.0.0
 on:
   push:
     tags: ['mp-official-build-1.0.0']
@@ -32,6 +32,8 @@ jobs:
           grep -Fx 'package=mx.mooreprint.negocio' dist/signing-info.txt
           grep -F "versionName='1.0.0'" dist/admin-manifest.txt
           (cd dist && sha256sum -c SHA256SUMS.txt)
+          unzip -Z1 dist/mooreprint-negocio-1.0.0-official.apk > /tmp/mp-official-files
+          if grep -Eq '^assets/www/admin/(finanzas|costos|tarifas|preprensa)/' /tmp/mp-official-files; then exit 1; fi
           unzip -p dist/mooreprint-negocio-1.0.0-official.apk assets/www/config/environment.js | grep -F '"offlineEnabled":false'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

@@ -18,7 +18,7 @@ configure_signing() {
       ;;
     official)
       TEST_PACKAGE="mx.mooreprint.negocio"
-      TEST_LABEL="Moore Print Negocio"
+      TEST_LABEL="Moore Print Gestión"
       SIGNING_ALIAS=mp-official
       if [[ "${MP_OFFICIAL_APPROVED:-}" != yes || -z "${MP_OFFICIAL_KEYSTORE_BASE64:-}" || -z "${MP_OFFICIAL_KEYSTORE_PASSWORD:-}" || ! "${MP_OFFICIAL_CERT_SHA256:-}" =~ ^[a-fA-F0-9]{64}$ ]]; then
         echo "Official build blocked: approval and dedicated signing key required." >&2; return 1
