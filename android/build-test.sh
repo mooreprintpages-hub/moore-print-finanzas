@@ -12,7 +12,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/classes" "$WORK/dex"
 # Never mix earlier packages or signature reports with this build.
-rm -f dist/mooreprint-negocio-*.apk dist/SHA256SUMS.txt dist/signing-info.txt dist/admin-manifest.txt
+rm -f dist/mooreprint-negocio-*.apk dist/mooreprint-gestion-*.apk dist/SHA256SUMS.txt dist/signing-info.txt dist/admin-manifest.txt
 variant=admin
 folder="$WORK/admin"
 mkdir -p "$folder/assets/www"
@@ -20,13 +20,19 @@ cp -R app/. "$folder/assets/www/"
 rm -rf "$folder/assets/www/index.html"
 mode=test
 runtime=android/test-runtime.json
-if [[ "$SIGNING_MODE" == official ]]; then
+if [[ "$SIGNING_MODE" == official || "$SIGNING_MODE" == internal ]]; then
   mode=official
   VERSION=1.0.0
   CODE=10000
   runtime="${MP_OFFICIAL_RUNTIME_FILE:?Official runtime file required}"
 fi
+if [[ "$SIGNING_MODE" == internal ]]; then
+  echo "Internal build: production data, disposable signing, no offline."
+fi
 node scripts/prepare-android-environment.mjs "$folder/assets/www" "$WORK/generated" "$mode" "$VERSION" "$runtime"
+if [[ "$SIGNING_MODE" == internal ]]; then
+  sed -i 's/>GESTIÓN<\//>INTERNA<\//g; s/Uso interno de Moore Print\./Base real · Firma temporal · Mantén conexión a internet./g' "$folder/assets/www/admin/index.html"
+fi
 javac --release 8 -classpath "$JAR" -d "$WORK/classes" android/src/*.java "$WORK/generated/BuildEnvironment.java"
 find "$WORK/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$JAR" --min-api 26 --output "$WORK/dex"
 prepare_signing
@@ -53,6 +59,7 @@ XML
   zip -q -j "$folder/unsigned.apk" "$WORK/dex/classes.dex"
   "$TOOLS/zipalign" -f 4 "$folder/unsigned.apk" "$folder/aligned.apk"
   out="dist/mooreprint-negocio-$VERSION-$SIGNING_MODE.apk"
+  if [[ "$SIGNING_MODE" == internal ]]; then out="dist/mooreprint-gestion-$VERSION-interna.apk"; fi
   "$TOOLS/apksigner" sign --ks "$SIGNING_KEYSTORE" --ks-key-alias "$SIGNING_ALIAS" --ks-pass env:MP_SIGN_PASSWORD --key-pass env:MP_SIGN_PASSWORD --out "$out" "$folder/aligned.apk"
   unset MP_SIGN_PASSWORD
   verify_signing "$out"

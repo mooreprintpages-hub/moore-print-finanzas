@@ -1,0 +1,42 @@
+name: Moore Print Gestión 1.0 interna
+on:
+  push:
+    branches: ['release/gestion-interna']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/release/gestion-interna'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:browser
+      - run: bash android/setup-sdk.sh
+      - name: Compile provisional internal APK
+        env:
+          MP_SIGNING_MODE: internal
+          MP_INTERNAL_APPROVED: 'yes'
+          MP_INTERNAL_BUILD_ID: ${{ github.run_id }}
+          MP_OFFICIAL_RUNTIME_FILE: android/official-runtime.json
+        run: bash android/build-test.sh
+      - name: Verify identity, official runtime and offline disabled
+        run: |
+          grep -Fx 'mode=internal' dist/signing-info.txt
+          grep -Fx "package=mx.mooreprint.gestion.interna.v${GITHUB_RUN_ID}" dist/signing-info.txt
+          grep -F "versionName='1.0.0'" dist/admin-manifest.txt
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          unzip -p dist/mooreprint-gestion-1.0.0-interna.apk assets/www/config/environment.js | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;const j=JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));if(j.name!=="official"||j.apiOrigin!=="https://iesiqptjarsvkgdkdedo.supabase.co"||j.offlineEnabled!==false)process.exit(1)'
+          unzip -p dist/mooreprint-gestion-1.0.0-interna.apk assets/www/admin/index.html | grep -q '>INTERNA</span>'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mooreprint-gestion-1.0-interna
+          path: |
+            dist/mooreprint-gestion-1.0.0-interna.apk
+            dist/SHA256SUMS.txt
+            dist/signing-info.txt
+            dist/admin-manifest.txt
+          if-no-files-found: error
+          retention-days: 30

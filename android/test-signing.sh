@@ -16,6 +16,13 @@ configure_signing() {
         return 1
       fi
       ;;
+    internal)
+      if [[ "${MP_INTERNAL_APPROVED:-}" != yes || ! "${MP_INTERNAL_BUILD_ID:-}" =~ ^[0-9]+$ ]]; then
+        echo "Internal production build requires explicit approval and a unique build ID." >&2; return 1
+      fi
+      TEST_PACKAGE="mx.mooreprint.gestion.interna.v${MP_INTERNAL_BUILD_ID}"
+      TEST_LABEL="Moore Print Gestión Interna"
+      ;;
     official)
       TEST_PACKAGE="mx.mooreprint.negocio"
       TEST_LABEL="Moore Print Gestión"
