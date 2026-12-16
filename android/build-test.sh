@@ -6,8 +6,8 @@ configure_signing
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK required}}"
 TOOLS="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-VERSION="0.1.0-test.29"
-CODE=29
+VERSION="0.1.0-test.30"
+CODE=30
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p dist "$WORK/classes" "$WORK/dex"
@@ -21,6 +21,7 @@ rm -rf "$folder/assets/www/index.html"
 mode=test
 runtime=android/test-runtime.json
 if [[ "$SIGNING_MODE" == official ]]; then
+  echo "Esta rama solo permite pruebas de Gestión." >&2; exit 1
   mode=official
   VERSION=1.0.0
   CODE=10000
@@ -32,9 +33,11 @@ find "$WORK/classes" -name '*.class' -print0 | xargs -0 "$TOOLS/d8" --lib "$JAR"
 prepare_signing
 if [[ "$SIGNING_MODE" == temporary ]]; then
   # Each disposable key needs an independent package. Never force removal of a prior offline vault.
-  TEST_PACKAGE="$TEST_PACKAGE.v$CODE"
-  TEST_LABEL="Moore Print PRUEBAS $CODE"
+  TEST_PACKAGE="mx.mooreprint.gestion.pruebas.v$CODE"
+  TEST_LABEL="Moore Print Gestión $CODE"
 fi
+if [[ "$SIGNING_MODE" == stable ]]; then TEST_PACKAGE="mx.mooreprint.gestion.pruebas.estable"; TEST_LABEL="Moore Print Gestión PRUEBAS"; fi
+rm -rf "$folder/assets/www/admin/"{finanzas,costos,tarifas,preprensa}
 pkg="$TEST_PACKAGE"
 label="$TEST_LABEL"
 cat > "$folder/AndroidManifest.xml" <<XML
@@ -61,8 +64,8 @@ XML
   grep -F "versionName='$VERSION'" "dist/$variant-manifest.txt"
   unzip -p "$out" assets/www/config/runtime.json | node --input-type=module -e 'let s="";for await(const c of process.stdin)s+=c;const x=JSON.parse(s);if(x.url!==process.argv[1]||!x.key.startsWith("sb_publishable_"))process.exit(1)' "$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).url' "$runtime")"
   unzip -Z1 "$out" > "$WORK/entries"
-  if grep -Eq '^assets/www/(public|solicitudes)/' "$WORK/entries"; then exit 1; fi
-  for page in admin/index.html admin/finanzas/index.html admin/costos/index.html; do
+  if grep -Eq '^assets/www/(public|solicitudes|admin/(finanzas|costos|tarifas|preprensa))/' "$WORK/entries"; then exit 1; fi
+  for page in admin/index.html; do
     grep -Fx "assets/www/$page" "$WORK/entries"
   done
 (cd dist && sha256sum *.apk > SHA256SUMS.txt)

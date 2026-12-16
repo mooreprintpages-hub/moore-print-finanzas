@@ -1,7 +1,7 @@
-name: Moore Print negocio APK
+name: Moore Print Gestión APK
 on:
   push:
-    branches: ['rebuild/moore-print-v1']
+    branches: ['rebuild/moore-print-gestion']
   workflow_dispatch:
     inputs:
       signing:
@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/rebuild/moore-print-v1'
+    if: github.ref == 'refs/heads/rebuild/moore-print-gestion'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,7 +42,7 @@ jobs:
         run: bash android/build-test.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: mooreprint-negocio-test-29-${{ github.event_name == 'workflow_dispatch' && inputs.signing == 'stable' && 'stable' || 'temporary' }}
+          name: mooreprint-gestion-test-30-${{ github.event_name == 'workflow_dispatch' && inputs.signing == 'stable' && 'stable' || 'temporary' }}
           path: dist/
           if-no-files-found: error
           retention-days: 7

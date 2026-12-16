@@ -10,6 +10,7 @@ if(environment.name!=="test"||environment.apiOrigin!==config.url||version!==envi
 const dest="dist/web-test";
 rmSync(dest,{recursive:true,force:true});
 cpSync("app",dest,{recursive:true,filter:file=>!file.endsWith("/runtime.json")});
+for(const module of ["finanzas","costos","tarifas","preprensa"])rmSync(join(dest,"admin",module),{recursive:true,force:true});
 writeFileSync(join(dest,"config/runtime.json"),JSON.stringify(config));
 for(const entry of readdirSync(dest,{recursive:true,withFileTypes:true})){
   if(!entry.isFile()||entry.name.endsWith(".png"))continue;

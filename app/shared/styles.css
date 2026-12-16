@@ -51,3 +51,6 @@
 .comparison{display:grid;grid-template-columns:1.2fr repeat(2,minmax(0,1fr));font-size:clamp(12px,2.8vw,15px);font-variant-numeric:tabular-nums}
 .comparison>*{padding:9px 2px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .comparison>:not(:nth-child(3n+1)){text-align:right}
+
+/* Gestión: cinco accesos directos y panel operativo. */
+#overview{display:grid;gap:12px}.bottom a{min-width:0;flex:1;font-size:clamp(10px,2.8vw,13px);padding-inline:2px}#focused-actions{justify-content:space-between}#section-title{margin:0}.work-order details[open]>summary{color:var(--ink)}

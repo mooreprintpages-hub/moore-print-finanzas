@@ -96,25 +96,20 @@ try{
  await wait("document.getElementById('offline-count').textContent.startsWith('0 ')&&document.getElementById('offline-status').textContent.includes('MP-QA')","same key synced");
  assert.equal(await evalJS("Object.keys(JSON.parse(sessionStorage.getItem('qa-commits'))).length"),1);
  await send("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
- await send("Page.navigate",{url:origin+"/admin/costos/"});
- await wait("document.querySelector('#current article')","owner offers");
- await submit("scenario",{product:"taza",qty:"2",manual:"100",labor:"0",extra:"0",overhead:"0",travel:"0"});
- await wait("document.querySelector('#result .price-heading')","cost comparison");
- assert.match(await evalJS("document.querySelector('#result').innerText"),/Pierdes/);
- assert.equal(await evalJS("document.documentElement.scrollWidth<=innerWidth"),true,"quote fits on mobile");
- await evalJS("document.querySelector('#result button.primary').click()");
- await wait("document.querySelector('#new-order')?.elements.total.value==='200.00'","approved price in draft");
- assert.equal(await evalJS("document.querySelector('#new-order').elements.advance.value"),"0");
- await submit("new-order",{clientName:"QA",advance:"20",method:"cash",due:"2027-01-15"});
- await wait("sessionStorage.getItem('qa-linked')&&location.hash==='#pedidos'","linked order authorized");
- await send("Page.navigate",{url:origin+"/admin/finanzas/"});
- await wait("document.querySelector('#report .price-heading')","period report");
- assert.match(await evalJS("document.querySelector('#report').innerText"),/47\.00/);
- assert.equal(await evalJS("document.documentElement.scrollWidth<=innerWidth"),true,"finance fits on mobile");
- await submit("goals",{sales:"1000",target:"200",saved:"50"});
- await wait("document.getElementById('goal-status').textContent.includes('900.00')","targets saved");
+ await click("offline-close");await wait(visible("workspace"),"workspace after sync");
+ for(const [hash,title] of [["produccion","En producción"],["listos","Listos para entregar"],["cobros","Pagos por cobrar"],["notas","Notas de venta"]]){
+  await evalJS("location.hash="+JSON.stringify(hash));
+  await wait("document.getElementById('section-title').textContent==="+JSON.stringify(title),"focused route "+hash);
+  assert.equal(await evalJS("document.getElementById('overview').hidden"),true);
+  assert.equal(await evalJS("document.querySelector('[data-nav="+hash+"]').getAttribute('aria-current')"),"page");
+  assert.equal(await evalJS("document.documentElement.scrollWidth<=innerWidth"),true);
+ }
+ await evalJS("location.hash='nuevo'");await wait(visible("new-order"),"new order form");
+ assert.equal(await evalJS("document.getElementById('optional-quote').hidden"),true);
+ await evalJS("location.hash='mas'");
+ await wait("!document.querySelector('[data-screen=mas]').hidden","settings");
+ assert.equal(await evalJS("document.querySelectorAll('a[href*=costos],a[href*=finanzas],a[href*=tarifas],a[href*=preprensa]').length"),0);
  await click("logout");await wait(visible("login"),"logout");
- assert.equal(await evalJS("document.getElementById('report').textContent"),"");
  assert.deepEqual(errors,[],"uncaught browser errors");
- console.log("Browser smoke passed: login, vault, disconnected capture, reload, wrong password, receipt, re-login, ambiguous commit, idempotent retry, mobile estimate, authorized draft, finance, logout.");
+ console.log("Browser smoke passed: login, vault, disconnected capture, reload, wrong password, receipt, re-login, ambiguous commit, idempotent retry, focused operational tabs, simplified owner form, settings, logout.");
 }finally{if(ws)ws.close();if(chrome){chrome.kill();await Promise.race([new Promise(r=>chrome.once("exit",r)),delay(2000)]);}server.closeAllConnections();await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100}).catch(()=>{});}

@@ -1,10 +1,9 @@
-# Moore Print Negocio
+# Moore Print Gestión — primera etapa
 
-**0.1.0-test.29** · Android interno y web administrativa con Supabase Pruebas. No publicado. Utilizar datos ficticios.
+**0.1.0-test.30** · Android interno y web de pruebas. Sin publicar.
 
-- [Guía para la imprenta y validación](docs/test-29.md)
-- [Investigación y decisiones](docs/referencias-operacion.md)
-- [Preparación de producción](docs/official-preflight.md) y [firma privada](docs/cloud-signing.md). La preparación histórica de 1.0.0 no incluye las dos migraciones nuevas.
-- Con Node 22 o posterior, ejecutar `npm run check`, `npm test` y `npm run test:browser` (Chrome). Ejecutar `tests/operations.sql` exclusivamente en Pruebas. El archivo usa una transacción revertida.
-- `npm run web:test` prepara `dist/web-test`. Servir como raíz en localhost o un entorno privado de prueba, entrar en `/admin/`. No abrir por file://. No hay publicación al generar el paquete.
-- La rama genera APK temporal y web de prueba en GitHub Actions. La firma estable y la oficial van por separado.
+Cinco apartados: pedidos, producción, listos para entregar, cobros y notas. La agenda y ajustes son auxiliares; los clientes se reutilizan dentro del pedido. El propietario introduce el precio manual; el empleado conserva la calculadora de tarifa obligatoria por permisos existentes. Las etapas de diseño aprobadas se conservan para no cambiar el contrato de datos.
+
+La versión completa queda intacta en `rebuild/moore-print-v1`, commit `490c80dcf1fc981abe2b04173eb9ee2fab1643f7`. Los módulos avanzados se preservan en código pero se excluyen de los paquetes de Gestión. No se ejecutan migraciones ni se alteran registros, roles o proyectos Supabase. Esta rama usa únicamente Supabase Pruebas y un identificador Android distinto; los pendientes locales de otras APK no se transfieren automáticamente. No desinstalar la anterior hasta sincronizar o exportar su respaldo cifrado. Esto no constituye una copia independiente de la base de datos.
+
+Validación: `npm run check`, `npm test`, `npm run test:browser`, `npm run web:test` y APK por GitHub Actions. Usar datos ficticios. No habilitar módulos adicionales sin autorización. PDF se comparte desde Android; la web permite imagen/texto.
